@@ -134,17 +134,14 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-6 sm:space-y-8 pb-10">
+    <div className="space-y-4 sm:space-y-8 pb-10">
 
       {/* Management Top Header */}
-      <div className="rounded-2xl p-4 sm:p-5 bg-white border border-zinc-200/90 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className=" p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
             <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-zinc-100 text-zinc-700 border border-zinc-200">
               CRM Executive
-            </span>
-            <span className="text-xs text-zinc-400 font-mono">
-              Live Operations 
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight mt-1">

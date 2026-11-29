@@ -37,8 +37,7 @@ import {
   ShieldAlert,
   FileText,
   UserCheck,
-  RefreshCw,
-  Sparkles
+  RefreshCw
 } from "lucide-react";
 
 // Icon Map Resolver
@@ -86,22 +85,23 @@ export default function Sidebar() {
 
   return (
     <aside
-      className={`hidden lg:flex h-screen fixed left-0 top-0 z-40 flex-col justify-between glass-surface border-r border-slate-200/80 bg-white/95 backdrop-blur-2xl select-none overflow-x-hidden transition-all duration-300 ease-in-out print:hidden ${
+      className={`hidden lg:flex h-screen shadow-lg shadow-blue-400/10 fixed left-0 top-0 z-40 flex-col justify-between glass-surface border-r border-slate-200/80 bg-white/95 backdrop-blur-2xl select-none overflow-x-hidden transition-all duration-300 ease-in-out print:hidden ${
         isCollapsed ? "w-20" : "w-64"
       }`}
     >
       {/* Top Scrollable Container */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {/* NIRT Brand Header & Toggle */}
+        {/* NIRT Brand Header & Toggle [#00428B] */}
         <div className="flex items-center justify-between px-1">
           <Link to="/" className="flex items-center space-x-2.5 overflow-hidden group">
-            <div className="relative w-9 h-9 rounded-2xl overflow-hidden bg-white border border-slate-200/90 shadow-xs flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform">
+            <div className="relative w-16 h-16 rounded-full overflow-hidden bg-white border-2 bg-gradient-to-r
+  from-[#00428B] via-[#047C16] to-[#ED5208] shadow-xs flex items-center justify-center p-1 shrink-50 group-hover:scale-95 transition-transform ">
               <img
                 src="/brandLogo.png"
                 alt="NIRT Solar Logo"
-                width={32}
-                height={32}
-                className="object-contain"
+                width={52}
+                height={52}
+                className="object-contain bg-white"
               />
             </div>
             {!isCollapsed && (
@@ -125,7 +125,7 @@ export default function Sidebar() {
             title={isCollapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4" />
+              <PanelLeftOpen className="w-0 h-0" />
             ) : (
               <PanelLeftClose className="w-4 h-4" />
             )}
@@ -134,9 +134,9 @@ export default function Sidebar() {
 
         {/* Dynamic Active Role & Team Login Card */}
         {!isCollapsed ? (
-          <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/90 shadow-2xs space-y-2">
+          <div className="p-2.5 rounded-2xl bg-slate-500 border border-slate-200/90 shadow-2xs space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+              <span className="text-[10px] font-bold text-slate-100 uppercase tracking-wider font-mono">
                 Team Login / Role
               </span>
               <span
@@ -147,10 +147,10 @@ export default function Sidebar() {
             </div>
 
             <div className="space-y-1">
-              <div className="text-xs font-bold text-slate-900 leading-tight truncate">
+              <div className="text-xs font-bold text-slate-100 leading-tight truncate">
                 {activeRole.title}
               </div>
-              <div className="text-[10px] text-slate-500 font-medium truncate">
+              <div className="text-[10px] text-slate-100 font-medium truncate">
                 {currentWorkspace.departmentName}
               </div>
             </div>
@@ -310,64 +310,84 @@ export default function Sidebar() {
           })}
         </div>
 
-        {/* Section 3: Governance / Mode Switcher */}
-        <div className="space-y-1 pt-1 border-t border-slate-100">
-          {!isCollapsed && (
-            <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">
-              {isExecutive || isCoordinator ? "Governance & Security" : "Quick View Mode"}
-            </span>
-          )}
+        {/* Section 3: Governance & Security */}
+        {(isExecutive || isCoordinator) && (
+          <div className="space-y-1 pt-1 border-t border-slate-100">
+            {!isCollapsed && (
+              <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider block font-mono">
+                Governance & Security
+              </span>
+            )}
 
-          {isExecutive || isCoordinator ? (
-            <>
-              <Link
-                to="/audit"
-                className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                  pathname === "/audit"
-                    ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
-                } ${isCollapsed ? "justify-center px-2" : ""}`}
-                title={isCollapsed ? "Audit Trail" : ""}
-              >
+            <Link
+              to="/approvals"
+              className={`apple-button flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                pathname === "/approvals"
+                  ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+              } ${isCollapsed ? "justify-center px-2" : ""}`}
+              title={isCollapsed ? "Approval Hub" : ""}
+            >
+              <div className="flex items-center space-x-2.5 min-w-0">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                {!isCollapsed && <span className="truncate">Audit Trail</span>}
-              </Link>
-              <Link
-                to="/settings/users"
-                className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                  pathname === "/settings/users"
-                    ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
-                } ${isCollapsed ? "justify-center px-2" : ""}`}
-                title={isCollapsed ? "Users & Roles Governance" : ""}
-              >
-                <Users className="w-4 h-4 text-blue-600 shrink-0" />
-                {!isCollapsed && <span>Users & Roles</span>}
-              </Link>
-              <Link
-                to="/settings"
-                className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 font-medium transition-all ${
-                  isCollapsed ? "justify-center px-2" : ""
-                }`}
-                title={isCollapsed ? "System Settings" : ""}
-              >
-                <Settings className="w-4 h-4 text-slate-500 shrink-0" />
-                {!isCollapsed && <span>System Settings</span>}
-              </Link>
-            </>
-          ) : (
-            <button
-              onClick={() => switchRole("managing_director")}
-              className={`apple-button w-full flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-bold text-blue-700 bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200/70 transition-all ${
+                {!isCollapsed && <span className="truncate">Approval Hub</span>}
+              </div>
+              {!isCollapsed && (
+                <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold font-mono bg-blue-100 text-blue-700">
+                  4
+                </span>
+              )}
+            </Link>
+
+            <Link
+              to="/customers"
+              className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                pathname === "/customers"
+                  ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+              } ${isCollapsed ? "justify-center px-2" : ""}`}
+              title={isCollapsed ? "Customer Data Table" : ""}
+            >
+              <Users className="w-4 h-4 text-blue-600 shrink-0" />
+              {!isCollapsed && <span className="truncate">Customer Data Table</span>}
+            </Link>
+
+            <Link
+              to="/audit"
+              className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                pathname === "/audit"
+                  ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+              } ${isCollapsed ? "justify-center px-2" : ""}`}
+              title={isCollapsed ? "Audit Trail" : ""}
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              {!isCollapsed && <span className="truncate">Audit Trail</span>}
+            </Link>
+            <Link
+              to="/settings/users"
+              className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                pathname === "/settings/users"
+                  ? "bg-blue-50 text-blue-900 font-semibold border border-blue-200/80 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/70"
+              } ${isCollapsed ? "justify-center px-2" : ""}`}
+              title={isCollapsed ? "Users & Roles Governance" : ""}
+            >
+              <Users className="w-4 h-4 text-blue-600 shrink-0" />
+              {!isCollapsed && <span>Users & Roles</span>}
+            </Link>
+            <Link
+              to="/settings"
+              className={`apple-button flex items-center space-x-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 font-medium transition-all ${
                 isCollapsed ? "justify-center px-2" : ""
               }`}
-              title="Switch to Management View (Executive Mode)"
+              title={isCollapsed ? "System Settings" : ""}
             >
-              <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-              {!isCollapsed && <span className="truncate">Switch to Executive Mode</span>}
-            </button>
-          )}
-        </div>
+              <Settings className="w-4 h-4 text-slate-500 shrink-0" />
+              {!isCollapsed && <span>System Settings</span>}
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Bottom Profile Footer */}
@@ -378,13 +398,13 @@ export default function Sidebar() {
             className="apple-button w-full flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs text-slate-600 hover:text-slate-900 hover:bg-white border border-slate-200 transition-all font-medium"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Switch Session / Sign Out</span>
+            <span>Switch Role / Session</span>
           </Link>
         ) : (
           <Link
             to="/login"
             className="apple-button w-full flex items-center justify-center p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-white transition-all"
-            title="Sign Out / Switch Session"
+            title="Switch Role / Session"
           >
             <LogOut className="w-4 h-4" />
           </Link>

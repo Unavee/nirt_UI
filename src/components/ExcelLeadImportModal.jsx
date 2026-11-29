@@ -522,10 +522,10 @@ export default function ExcelLeadImportModal({ isOpen, onClose, onImportSuccess 
           salesOwner: getV("salesOwner") || activeRole.title.split("/")[0].trim()
         };
 
-        // If Deal Confirmed, auto-initialize execution and subsidy stages
+        // If Deal Confirmed, auto-initialize execution stage (subsidy is strictly project final step post-execution)
         const isDealConfirmed = stageId === "sales_deal_confirmed";
-        const executionStage = isDealConfirmed ? "exec_advance_pending" : null;
-        const subsidyStage = isDealConfirmed && isSubsidy ? "subsidy_applied" : null;
+        const executionStage = isDealConfirmed ? "exec_loan_processing" : null;
+        const subsidyStage = null;
 
         return {
           id: projectId,
@@ -544,6 +544,7 @@ export default function ExcelLeadImportModal({ isOpen, onClose, onImportSuccess 
           district: r.location,
           branch: r.location,
           pipeline: "sales",
+          leadType: (capacity >= 20 || r.customerCategory === "Commercial") ? "COM" : "DOM",
           stage: stageId,
           status: stageTitle,
           salesStage: stageId,

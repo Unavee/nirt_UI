@@ -27,6 +27,11 @@ import {
   Archive,
   AlertTriangle,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  ChevronsUpDown,
+  Maximize2,
+  Minimize2,
   ShieldAlert,
   PauseCircle,
   PlayCircle,
@@ -40,9 +45,13 @@ import {
   MapPin,
   Calendar,
   Filter,
-  FileSpreadsheet
+  FileSpreadsheet,
+  FileText,
+  Zap
 } from "lucide-react";
 import ExcelLeadImportModal from "@/components/ExcelLeadImportModal";
+import OrderClosingFormModal from "@/components/OrderClosingFormModal";
+import CommercialProposalModal from "@/components/CommercialProposalModal";
 
 const PIPELINE_ALIASES = {
   1: "sales",
@@ -86,45 +95,45 @@ const DISTRICTS = ["All", "Salem", "Namakkal", "Erode", "Dharmapuri", "Coimbator
 
 // Initial Projects mapped across all stages of the 3 client pipelines
 const INITIAL_PROJECTS = [
-  // 1. SALES PIPELINE (7 Open Stages)
-  { id: "NIRT-2610-0043", client: "S. Murugesan", capacity: "3 kW", value: "₹1.65L", valueNumeric: 165000, district: "Salem", stage: "sales_new_enquiry", status: "New enquiry", advanceCleared: false, daysInStage: 1 },
-  { id: "NIRT-2610-0042", client: "Green Agro Cold Storage", capacity: "25 kW", value: "₹12.4L", valueNumeric: 1240000, district: "Namakkal", stage: "sales_contacted", status: "Contacted", advanceCleared: false, daysInStage: 2 },
-  { id: "NIRT-2610-0041", client: "Dr. K. Arulmani", capacity: "5 kW", value: "₹2.6L", valueNumeric: 260000, district: "Namakkal", stage: "sales_qualified", status: "Qualified", advanceCleared: false, daysInStage: 2 },
-  { id: "NIRT-2610-0040", client: "Aravind Hospital", capacity: "40 kW", value: "₹18.8L", valueNumeric: 1880000, district: "Erode", stage: "sales_site_visit_scheduled", status: "Site Visit Scheduled", advanceCleared: false, daysInStage: 1 },
-  { id: "NIRT-2610-0039", client: "Balu Poultry Farm", capacity: "15 kW", value: "₹7.2L", valueNumeric: 720000, district: "Namakkal", stage: "sales_site_visit_completed", status: "Site Visit Completed", advanceCleared: false, daysInStage: 3 },
-  { id: "NIRT-2610-0038", client: "V. Thangavel", capacity: "3 kW", value: "₹1.65L", valueNumeric: 165000, district: "Salem", stage: "sales_quotation_sent", status: "Quotation Sent", advanceCleared: false, daysInStage: 2 },
-  { id: "NIRT-2610-0037", client: "R. Jayaprakash", capacity: "10 kW", value: "₹5.1L", valueNumeric: 510000, district: "Coimbatore", stage: "sales_negotiation", status: "Negotiation", advanceCleared: false, daysInStage: 4 },
+  // 1. SALES PIPELINE (9 Open Stages) — Strictly Leads (Basic intake data from Meta Ads / Enquiries; kW, Tariff & Contract Value unlock only after deal confirmation)
+  { id: "LEAD-2610-0043", leadId: "LEAD-2610-0043", projectId: null, entityType: "LEAD", client: "S. Murugesan", leadType: "DOM", source: "Meta Ads", district: "Salem", stage: "sales_new_enquiry", status: "New enquiry", advanceCleared: false, daysInStage: 1 },
+  { id: "LEAD-2610-0042", leadId: "LEAD-2610-0042", projectId: null, entityType: "LEAD", client: "Green Agro Cold Storage", leadType: "COM", source: "Meta Ads", district: "Namakkal", stage: "sales_contacted", status: "Contacted", advanceCleared: false, daysInStage: 2 },
+  { id: "LEAD-2610-0041", leadId: "LEAD-2610-0041", projectId: null, entityType: "LEAD", client: "Dr. K. Arulmani", leadType: "DOM", source: "Meta Ads", district: "Namakkal", stage: "sales_qualified", status: "Qualified", advanceCleared: false, daysInStage: 2 },
+  { id: "LEAD-2610-0040", leadId: "LEAD-2610-0040", projectId: null, entityType: "LEAD", client: "Aravind Hospital", leadType: "COM", source: "Referral", district: "Erode", stage: "sales_site_visit_scheduled", status: "Site Visit Scheduled", advanceCleared: false, daysInStage: 1 },
+  { id: "LEAD-2610-0039", leadId: "LEAD-2610-0039", projectId: null, entityType: "LEAD", client: "Balu Poultry Farm", leadType: "COM", source: "Direct", district: "Namakkal", stage: "sales_site_visit_completed", status: "Site Visit Completed", advanceCleared: false, daysInStage: 3 },
+  { id: "LEAD-2610-0038", leadId: "LEAD-2610-0038", projectId: null, entityType: "LEAD", client: "V. Thangavel", leadType: "DOM", source: "Meta Ads", district: "Salem", stage: "sales_quotation_sent", status: "Quotation Sent", advanceCleared: false, daysInStage: 2 },
+  { id: "LEAD-2610-0037", leadId: "LEAD-2610-0037", projectId: null, entityType: "LEAD", client: "R. Jayaprakash", leadType: "COM", source: "Meta Ads", district: "Coimbatore", stage: "sales_negotiation", status: "Negotiation", advanceCleared: false, daysInStage: 4 },
+  { id: "LEAD-2610-0033", leadId: "LEAD-2610-0033", projectId: null, entityType: "LEAD", client: "K. R. Sengottaiyan", leadType: "DOM", source: "Referral", district: "Namakkal", stage: "sales_advance_pending", status: "Advance Payment Pending", advanceCleared: false, daysInStage: 1 },
+  { id: "NIRT-PRJ-26-0032", leadId: "LEAD-2610-0032", projectId: "NIRT-PRJ-26-0032", entityType: "PROJECT", client: "Sri Balaji Spinning Mill", leadType: "COM", capacity: "50 kW", tariff: "LT-IIIB", value: "₹24.0L", valueNumeric: 2400000, district: "Erode", stage: "sales_advance_received", status: "Advance Received", advanceCleared: true, daysInStage: 2 },
 
-  // 1. SALES PIPELINE (Closed Stages)
-  { id: "NIRT-2610-0036", client: "M. Saravanan", capacity: "5 kW", value: "₹2.6L", valueNumeric: 260000, district: "Salem", stage: "sales_deal_confirmed", status: "Deal Confirmed", advanceCleared: false, daysInStage: 1 },
-  { id: "NIRT-2610-0035", client: "P. Karunakaran", capacity: "3 kW", value: "₹1.65L", valueNumeric: 165000, district: "Dharmapuri", stage: "sales_not_feasible", status: "Not Feasible", advanceCleared: false, daysInStage: 6 },
-  { id: "NIRT-2610-0034", client: "V. Mohanraj", capacity: "10 kW", value: "₹5.1L", valueNumeric: 510000, district: "Coimbatore", stage: "sales_lost", status: "Lost", advanceCleared: false, daysInStage: 8 },
+  // 1. SALES PIPELINE (Closed Stages) — Won Deal Generates Official Project ID with confirmed technical/commercial specs!
+  { id: "NIRT-PRJ-26-0036", leadId: "LEAD-2610-0036", projectId: "NIRT-PRJ-26-0036", entityType: "PROJECT", client: "M. Saravanan", leadType: "DOM", capacity: "5 kW", tariff: "LT-IA", value: "₹2.6L", valueNumeric: 260000, district: "Salem", stage: "sales_deal_confirmed", status: "Deal Confirmed", advanceCleared: true, daysInStage: 1 },
+  { id: "LEAD-2610-0035", leadId: "LEAD-2610-0035", projectId: null, entityType: "LEAD", client: "P. Karunakaran", leadType: "DOM", source: "Meta Ads", district: "Dharmapuri", stage: "sales_not_feasible", status: "Not Feasible", advanceCleared: false, daysInStage: 6 },
+  { id: "LEAD-2610-0034", leadId: "LEAD-2610-0034", projectId: null, entityType: "LEAD", client: "V. Mohanraj", leadType: "COM", source: "Meta Ads", district: "Coimbatore", stage: "sales_lost", status: "Lost", advanceCleared: false, daysInStage: 8 },
 
-  // 2. PROJECT EXECUTION PIPELINE (12 Open Stages)
-  { id: "NIRT-2610-0033", client: "K. R. Sengottaiyan", capacity: "5 kW", value: "₹2.6L", valueNumeric: 260000, district: "Namakkal", stage: "exec_advance_pending", status: "Advance Payment Pending", advanceCleared: false, daysInStage: 1 },
-  { id: "NIRT-2610-0032", client: "Sri Balaji Spinning Mill", capacity: "50 kW", value: "₹24.0L", valueNumeric: 2400000, district: "Erode", stage: "exec_advance_received", status: "Advance Received", advanceCleared: true, daysInStage: 2 },
-  { id: "NIRT-2610-0031", client: "S. K. Periasamy", capacity: "6 kW", value: "₹3.1L", valueNumeric: 310000, district: "Salem", stage: "exec_loan_processing", status: "Loan Processing", advanceCleared: true, daysInStage: 3 },
-  { id: "NIRT-2610-0030", client: "Annai Medicals", capacity: "8 kW", value: "₹4.2L", valueNumeric: 420000, district: "Salem", stage: "exec_registration", status: "Registration", advanceCleared: true, daysInStage: 2 },
-  { id: "NIRT-2610-0029", client: "Kongu Polytex", capacity: "30 kW", value: "₹14.2L", valueNumeric: 1420000, district: "Erode", stage: "exec_material_planning", status: "Material Planning", advanceCleared: true, daysInStage: 1 },
-  { id: "NIRT-2610-0028", client: "V. C. Palanisamy", capacity: "5 kW", value: "₹2.6L", valueNumeric: 260000, district: "Namakkal", stage: "exec_material_dispatched", status: "Material Dispatched", advanceCleared: true, daysInStage: 2 },
-  { id: "NIRT-2610-0027", client: "Dr. M. Soundararajan", capacity: "12 kW", value: "₹5.9L", valueNumeric: 590000, district: "Salem", stage: "exec_installation_in_progress", status: "Installation In Progress", advanceCleared: true, daysInStage: 3 },
-  { id: "NIRT-2610-0026", client: "Lakshmi Tex Mills", capacity: "20 kW", value: "₹9.8L", valueNumeric: 980000, district: "Coimbatore", stage: "exec_installation_completed", status: "Installation Completed", advanceCleared: true, daysInStage: 1 },
-  { id: "NIRT-2610-0025", client: "S. Selvakumar", capacity: "3 kW", value: "₹1.65L", valueNumeric: 165000, district: "Dharmapuri", stage: "exec_eb_application_submitted", status: "EB Application Submitted", advanceCleared: true, daysInStage: 4 },
-  { id: "NIRT-2610-0024", client: "Thangavel Poultry", capacity: "15 kW", value: "₹7.2L", valueNumeric: 720000, district: "Namakkal", stage: "exec_eb_inspection_pending", status: "EB Inspection Pending", advanceCleared: true, daysInStage: 2 },
-  { id: "NIRT-2610-0023", client: "K. R. Natarajan", capacity: "5 kW", value: "₹2.6L", valueNumeric: 260000, district: "Salem", stage: "exec_system_activated", status: "System Activated", advanceCleared: true, daysInStage: 1 },
-  { id: "NIRT-2610-0022", client: "Sri Krishna Rice Mill", capacity: "40 kW", value: "₹18.5L", valueNumeric: 1850000, district: "Erode", stage: "exec_final_payment_pending", status: "Final Payment Pending", advanceCleared: true, daysInStage: 2 },
+  // 2. PROJECT EXECUTION PIPELINE (10 Open Stages) — Multi-Track Parallel Projects
+  { id: "NIRT-PRJ-26-0031", leadId: "LEAD-2610-0031", projectId: "NIRT-PRJ-26-0031", entityType: "PROJECT", client: "S. K. Periasamy", leadType: "DOM", capacity: "6 kW", tariff: "LT-IA", value: "₹3.1L", valueNumeric: 310000, district: "Salem", stage: "exec_loan_processing", status: "Loan Processing", advanceCleared: true, daysInStage: 3, liaisonStage: "exec_registration", epcStage: "exec_material_planning" },
+  { id: "NIRT-PRJ-26-0030", leadId: "LEAD-2610-0030", projectId: "NIRT-PRJ-26-0030", entityType: "PROJECT", client: "Annai Medicals", leadType: "COM", capacity: "8 kW", tariff: "LT-V", value: "₹4.2L", valueNumeric: 420000, district: "Salem", stage: "exec_registration", status: "Registration", advanceCleared: true, daysInStage: 2, liaisonStage: "exec_registration", epcStage: "exec_material_planning" },
+  { id: "NIRT-PRJ-26-0029", leadId: "LEAD-2610-0029", projectId: "NIRT-PRJ-26-0029", entityType: "PROJECT", client: "Kongu Polytex", leadType: "COM", capacity: "30 kW", tariff: "LT-IIIB", value: "₹14.2L", valueNumeric: 1420000, district: "Erode", stage: "exec_material_planning", status: "Material Planning", advanceCleared: true, daysInStage: 1, liaisonStage: "exec_eb_application_submitted", epcStage: "exec_material_planning", ebApplicationNumber: "TNEB-NM-2026-4408" },
+  { id: "NIRT-PRJ-26-0028", leadId: "LEAD-2610-0028", projectId: "NIRT-PRJ-26-0028", entityType: "PROJECT", client: "V. C. Palanisamy", leadType: "DOM", capacity: "5 kW", tariff: "LT-IA", value: "₹2.6L", valueNumeric: 260000, district: "Namakkal", stage: "exec_material_dispatched", status: "Material Dispatched", advanceCleared: true, daysInStage: 2, liaisonStage: "exec_eb_application_submitted", epcStage: "exec_material_dispatched", ebApplicationNumber: "TNEB-NM-2026-4409" },
+  { id: "NIRT-PRJ-26-0027", leadId: "LEAD-2610-0027", projectId: "NIRT-PRJ-26-0027", entityType: "PROJECT", client: "Dr. M. Soundararajan", leadType: "COM", capacity: "12 kW", tariff: "LT-IIB2", value: "₹5.9L", valueNumeric: 590000, district: "Salem", stage: "exec_installation_in_progress", status: "Installation In Progress", advanceCleared: true, daysInStage: 3, liaisonStage: "exec_eb_application_submitted", epcStage: "exec_installation_in_progress", ebApplicationNumber: "TNEB-NM-2026-4411" },
+  { id: "NIRT-PRJ-26-0026", leadId: "LEAD-2610-0026", projectId: "NIRT-PRJ-26-0026", entityType: "PROJECT", client: "Lakshmi Tex Mills", leadType: "COM", capacity: "20 kW", tariff: "LT-IIIB", value: "₹9.8L", valueNumeric: 980000, district: "Coimbatore", stage: "exec_installation_completed", status: "Installation Completed", advanceCleared: true, daysInStage: 1, liaisonStage: "exec_eb_inspection_pending", epcStage: "exec_installation_completed", ebApplicationNumber: "TNEB-NM-2026-4412" },
+  { id: "NIRT-PRJ-26-0025", leadId: "LEAD-2610-0025", projectId: "NIRT-PRJ-26-0025", entityType: "PROJECT", client: "S. Selvakumar", leadType: "DOM", capacity: "3 kW", tariff: "LT-IA", value: "₹1.65L", valueNumeric: 165000, district: "Dharmapuri", stage: "exec_eb_application_submitted", status: "EB Application Submitted", advanceCleared: true, daysInStage: 4, liaisonStage: "exec_eb_application_submitted", epcStage: "exec_installation_in_progress", ebApplicationNumber: "TNEB-NM-2026-4410", submissionDate: "2026-11-20", requiredDocumentsUploaded: "All Required Documents Uploaded to Portal" },
+  { id: "NIRT-PRJ-26-0024", leadId: "LEAD-2610-0024", projectId: "NIRT-PRJ-26-0024", entityType: "PROJECT", client: "Thangavel Poultry", leadType: "COM", capacity: "15 kW", tariff: "LT-IIIB", value: "₹7.2L", valueNumeric: 720000, district: "Namakkal", stage: "exec_eb_inspection_pending", status: "EB Inspection Pending", advanceCleared: true, daysInStage: 2, liaisonStage: "exec_eb_inspection_pending", epcStage: "exec_installation_completed", inspectionDate: "2026-11-24", inspectorDetails: "Er. K. Srinivasan, AE / O&M Salem West", pendingCorrections: "None (Inspection Cleared)" },
+  { id: "NIRT-PRJ-26-0023", leadId: "LEAD-2610-0023", projectId: "NIRT-PRJ-26-0023", entityType: "PROJECT", client: "K. R. Natarajan", leadType: "DOM", capacity: "5 kW", tariff: "LT-IA", value: "₹2.6L", valueNumeric: 260000, district: "Salem", stage: "exec_system_activated", status: "System Activated", advanceCleared: true, daysInStage: 1, liaisonStage: "exec_system_activated", epcStage: "exec_installation_completed", netMeterInstalled: "Yes - Bi-directional Meter Installed & Sealed", netMeterSerial: "TNEB-MTR-88910", activationDate: "2026-11-25", initialGenerationReading: "14.5", customerTrainingCompleted: "Yes - Customer Trained on Inverter LCD & Mobile App" },
+  { id: "NIRT-PRJ-26-0022", leadId: "LEAD-2610-0022", projectId: "NIRT-PRJ-26-0022", entityType: "PROJECT", client: "Sri Krishna Rice Mill", leadType: "COM", capacity: "40 kW", tariff: "LT-IIIB", value: "₹18.5L", valueNumeric: 1850000, district: "Erode", stage: "exec_final_payment_pending", status: "Final Payment Pending", advanceCleared: true, daysInStage: 2, liaisonStage: "exec_system_activated", epcStage: "exec_installation_completed" },
 
   // 2. PROJECT EXECUTION PIPELINE (Closed Stages)
-  { id: "NIRT-2610-0021", client: "M. P. Velusamy", capacity: "5 kW", value: "₹2.6L", valueNumeric: 260000, district: "Salem", stage: "exec_project_completed", status: "Project Completed", advanceCleared: true, daysInStage: 0 },
-  { id: "NIRT-2610-0020", client: "Cauvery Water Services", capacity: "10 kW", value: "₹5.1L", valueNumeric: 510000, district: "Erode", stage: "exec_on_hold", status: "On Hold", advanceCleared: false, daysInStage: 14, heldFromStage: "exec_advance_pending" },
+  { id: "NIRT-PRJ-26-0021", leadId: "LEAD-2610-0021", projectId: "NIRT-PRJ-26-0021", entityType: "PROJECT", client: "M. P. Velusamy", leadType: "DOM", capacity: "5 kW", tariff: "LT-IA", value: "₹2.6L", valueNumeric: 260000, district: "Salem", stage: "exec_project_completed", status: "Project Completed", advanceCleared: true, daysInStage: 0 },
+  { id: "NIRT-PRJ-26-0020", leadId: "LEAD-2610-0020", projectId: "NIRT-PRJ-26-0020", entityType: "PROJECT", client: "Cauvery Water Services", leadType: "COM", capacity: "10 kW", tariff: "LT-IIIB", value: "₹5.1L", valueNumeric: 510000, district: "Erode", stage: "exec_on_hold", status: "On Hold", advanceCleared: true, daysInStage: 14, heldFromStage: "exec_loan_processing" },
 
   // 3. SUBSIDY FLOW PIPELINE (3 Open Stages)
-  { id: "NIRT-2610-0019", client: "Dr. N. Rajendran", capacity: "3 kW", value: "₹78,000", valueNumeric: 78000, district: "Salem", stage: "subsidy_applied", status: "Subsidy Applied", advanceCleared: true, daysInStage: 3 },
-  { id: "NIRT-2610-0018", client: "S. Dharmalingam", capacity: "3 kW", value: "₹78,000", valueNumeric: 78000, district: "Namakkal", stage: "subsidy_under_verification", status: "Under Verification", advanceCleared: true, daysInStage: 5 },
-  { id: "NIRT-2610-0017", client: "R. Shanmugam", capacity: "3 kW", value: "₹78,000", valueNumeric: 78000, district: "Erode", stage: "subsidy_approved", status: "Subsidy Approved", advanceCleared: true, daysInStage: 2 },
+  { id: "NIRT-PRJ-26-0019", leadId: "LEAD-2610-0019", projectId: "NIRT-PRJ-26-0019", entityType: "PROJECT", client: "Dr. N. Rajendran", leadType: "DOM", capacity: "3 kW", tariff: "LT-IA", value: "₹78,000", valueNumeric: 78000, district: "Salem", stage: "subsidy_applied", status: "Subsidy Applied", advanceCleared: true, daysInStage: 3 },
+  { id: "NIRT-PRJ-26-0018", leadId: "LEAD-2610-0018", projectId: "NIRT-PRJ-26-0018", entityType: "PROJECT", client: "S. Dharmalingam", leadType: "DOM", capacity: "3 kW", tariff: "LT-IA", value: "₹78,000", valueNumeric: 78000, district: "Namakkal", stage: "subsidy_under_verification", status: "Under Verification", advanceCleared: true, daysInStage: 5 },
+  { id: "NIRT-PRJ-26-0017", leadId: "LEAD-2610-0017", projectId: "NIRT-PRJ-26-0017", entityType: "PROJECT", client: "R. Shanmugam", leadType: "DOM", capacity: "3 kW", tariff: "LT-IA", value: "₹78,000", valueNumeric: 78000, district: "Erode", stage: "subsidy_approved", status: "Subsidy Approved", advanceCleared: true, daysInStage: 2 },
 
   // 3. SUBSIDY FLOW PIPELINE (Closed Stages)
-  { id: "NIRT-2610-0016", client: "P. Subramaniam", capacity: "3 kW", value: "₹78,000", valueNumeric: 78000, district: "Salem", stage: "subsidy_received", status: "Subsidy Received", advanceCleared: true, daysInStage: 0 }
+  { id: "NIRT-PRJ-26-0016", leadId: "LEAD-2610-0016", projectId: "NIRT-PRJ-26-0016", entityType: "PROJECT", client: "P. Subramaniam", leadType: "DOM", capacity: "3 kW", tariff: "LT-IA", value: "₹78,000", valueNumeric: 78000, district: "Salem", stage: "subsidy_received", status: "Subsidy Received", advanceCleared: true, daysInStage: 0 }
 ];
 
 const INITIAL_DROPPED_PROJECTS = [
@@ -157,14 +166,16 @@ const INITIAL_DROPPED_PROJECTS = [
 ];
 
 function stageWithMeta(stage, pipeline) {
+  const nextStageObj = stage.nextStage ? getStageById(stage.nextStage) : null;
   return {
     ...stage,
     pipelineId: pipeline.id,
     pipelineTitle: pipeline.titleLong,
     pipelineCode: pipeline.code,
     stageTotal: stage.closed ? pipeline.stages.length + pipeline.closedStages.length : pipeline.stages.length,
+    nextStageTitle: nextStageObj?.title || "Next stage",
     nextStageLabel: stage.nextStage
-      ? `${getPipelineForStage(stage.nextStage)?.title || ""} · ${getStageById(stage.nextStage)?.title || "Next stage"}`
+      ? `${getPipelineForStage(stage.nextStage)?.title || ""} · ${nextStageObj?.title || "Next stage"}`
       : "Stage clearance complete"
   };
 }
@@ -189,6 +200,7 @@ export default function PipelinesPage() {
   const [selectedPipelineKey, setSelectedPipelineKey] = useState(initialKey);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDistrict, setSelectedDistrict] = useState("All");
+  const [selectedLeadType, setSelectedLeadType] = useState("All"); // "All" | "DOM" | "COM"
   const [stageFilterMode, setStageFilterMode] = useState("role");
   const [expandedInfoStageId, setExpandedInfoStageId] = useState(null);
   const [isExcelImportModalOpen, setIsExcelImportModalOpen] = useState(false);
@@ -198,10 +210,54 @@ export default function PipelinesPage() {
   const [selectedStage, setSelectedStage] = useState(null);
   const [actionTargetProject, setActionTargetProject] = useState(null);
   const [editTargetProject, setEditTargetProject] = useState(null);
+  const [orderClosingTarget, setOrderClosingTarget] = useState(null);
+  const [commercialProposalTarget, setCommercialProposalTarget] = useState(null);
   const [statusNotification, setStatusNotification] = useState(null);
   const [reasonDialog, setReasonDialog] = useState(null);
   const [reasonText, setReasonText] = useState("");
   const [reasonError, setReasonError] = useState("");
+
+  const [isCompactView, setIsCompactView] = useState(false);
+  const [toggledCardIds, setToggledCardIds] = useState(new Set());
+
+  const isCardExpanded = (cardId) => {
+    const isToggled = toggledCardIds.has(cardId);
+    return isCompactView ? isToggled : !isToggled;
+  };
+
+  const toggleCardAccordion = (cardId) => {
+    setToggledCardIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(cardId)) {
+        next.delete(cardId);
+      } else {
+        next.add(cardId);
+      }
+      return next;
+    });
+  };
+
+  const toggleGlobalAccordion = () => {
+    setIsCompactView((prev) => !prev);
+    setToggledCardIds(new Set());
+  };
+
+  const toggleStageCards = (stageProjectIds) => {
+    const allExpanded = stageProjectIds.every((id) => isCardExpanded(id));
+    setToggledCardIds((prev) => {
+      const next = new Set(prev);
+      stageProjectIds.forEach((id) => {
+        if (allExpanded) {
+          if (isCompactView) next.delete(id);
+          else next.add(id);
+        } else {
+          if (isCompactView) next.add(id);
+          else next.delete(id);
+        }
+      });
+      return next;
+    });
+  };
 
   const isMasterAdmin = isExecutive || isCoordinator || activeRole.id === "managing_director" || activeRole.id === "project_coordinator";
   const pipeline = PIPELINES[selectedPipelineKey] || PIPELINES.sales;
@@ -243,7 +299,7 @@ export default function PipelinesPage() {
     }
   }, [stepParam, pipeline]);
 
-  // Project Stage Progression Logic
+  // Project Stage Progression Logic (Strict Lead-to-Project Boundary)
   const updateProjectStage = (projectId, nextStage, extraData = {}) => {
     setProjects((prev) =>
       prev.map((project) => {
@@ -251,15 +307,62 @@ export default function PipelinesPage() {
         const willBeAdvanceCleared =
           extraData.advanceCleared !== undefined
             ? extraData.advanceCleared
-            : nextStage.id === "exec_advance_received" || project.advanceCleared;
+            : nextStage.id === "sales_advance_received" || nextStage.id === "exec_advance_received" || project.advanceCleared;
+
+        // Conversion Gate: Stamped with official Project ID strictly when reaching Advance Received or Deal Confirmed
+        const isConverting = (nextStage.id === "sales_advance_received" || nextStage.id === "sales_deal_confirmed") && !project.projectId;
+        const rawNum = String(project.id).replace(/^LEAD-2610-|^LEAD-|^NIRT-2610-|^NIRT-PRJ-26-/, "");
+        const newProjId = isConverting 
+          ? `NIRT-PRJ-26-${rawNum.padStart(4, "0")}` 
+          : (project.projectId || (project.entityType === "PROJECT" ? project.id : null));
+
+        // Multi-Track Parallel Progression strictly for Execution (Liaison & EPC):
+        let updatedLiaisonStage = project.liaisonStage;
+        let updatedEpcStage = project.epcStage;
+
+        // When deal is confirmed in Sales: handover to Execution
+        if (nextStage.id === "sales_deal_confirmed") {
+          updatedLiaisonStage = "exec_registration";
+          updatedEpcStage = "exec_material_planning";
+        }
+
+        // When KYC Registration is cleared:
+        if (nextStage.id === "exec_registration") {
+          updatedLiaisonStage = "exec_registration";
+          if (!updatedEpcStage) updatedEpcStage = "exec_material_planning";
+        }
+
+        // When Liaison advances EB Application or Inspection:
+        if (nextStage.id === "exec_eb_application_submitted" || nextStage.id === "exec_eb_inspection_pending") {
+          updatedLiaisonStage = nextStage.id;
+          if (!updatedEpcStage) updatedEpcStage = "exec_material_planning";
+        }
+
+        // When EPC advances Material or Installation:
+        if (["exec_material_planning", "exec_material_dispatched", "exec_installation_in_progress", "exec_installation_completed"].includes(nextStage.id)) {
+          updatedEpcStage = nextStage.id;
+          if (!updatedLiaisonStage) updatedLiaisonStage = "exec_eb_application_submitted";
+        }
+
+        // When System Activated is achieved (Convergence point):
+        if (nextStage.id === "exec_system_activated") {
+          updatedLiaisonStage = "exec_system_activated";
+          updatedEpcStage = "exec_installation_completed";
+        }
 
         return {
           ...project,
           ...extraData,
+          id: isConverting ? newProjId : project.id,
+          projectId: newProjId,
+          entityType: newProjId ? "PROJECT" : "LEAD",
           stage: nextStage.id,
           stageName: nextStage.title,
           status: extraData.status || nextStage.title,
           advanceCleared: willBeAdvanceCleared,
+          liaisonStage: updatedLiaisonStage,
+          epcStage: updatedEpcStage,
+          subsidyStage: null,
           daysInStage: 0
         };
       })
@@ -277,8 +380,9 @@ export default function PipelinesPage() {
         updateProjectStage(current.id, next, {
           ...(payload.advancePaymentUTR ? { advanceCleared: true } : {})
         });
+        const hasParallel = Boolean(stage.parallelStages?.length);
         showNotification(
-          `${current.client} advanced to ${next.title}. Handoff logged in audit trail.`
+          `${current.client} advanced to ${next.title}.${hasParallel ? " Parallel execution tracks active in Liaison & EPC." : ""}`
         );
       }
     } else {
@@ -297,16 +401,24 @@ export default function PipelinesPage() {
     });
   };
 
-  const roleOwnedStages = pipeline.stages.filter(
-    (stage) => stage.checklist.some((number) => activeRole.ownedSteps?.includes(number))
-  );
-  const isFilteringByRole = !isMasterAdmin && stageFilterMode === "role";
-  const displayedStages = isFilteringByRole ? roleOwnedStages : pipeline.stages;
-
   const isStageAuthorized = (stage) => {
     if (isMasterAdmin) return true;
+    if (activeRole.id === "liaison_officer" && (stage.department === "DISCOM Liaison" || stage.owner?.toLowerCase().includes("liaison"))) {
+      return true;
+    }
+    if (activeRole.id === "epc_engineer" && (stage.department?.toLowerCase().includes("epc") || stage.owner?.toLowerCase().includes("epc"))) {
+      return true;
+    }
+    if (activeRole.id === "stores_manager" && (stage.department?.toLowerCase().includes("stores") || stage.owner?.toLowerCase().includes("stores"))) {
+      return true;
+    }
     return Boolean(stage.checklist?.some((number) => activeRole.ownedSteps?.includes(number)));
   };
+
+  const roleOwnedStages = pipeline.stages.filter((stage) => isStageAuthorized(stage));
+  const isFilteringByRole = !isMasterAdmin && stageFilterMode === "role";
+  const displayedStages = isFilteringByRole ? roleOwnedStages : pipeline.stages;
+  const isAdaptiveGrid = displayedStages.length <= 4;
 
   const launchStage = (stage, project = null) => {
     setActionTargetProject(project);
@@ -316,12 +428,14 @@ export default function PipelinesPage() {
 
   const filteredProjects = projects.filter((project) => {
     const matchesDistrict = selectedDistrict === "All" || project.district === selectedDistrict;
+    const projectTypeCode = (project.leadType === "COM" || project.category === "Commercial" || project.leadCategory === "Commercial") ? "COM" : "DOM";
+    const matchesLeadType = selectedLeadType === "All" || projectTypeCode === selectedLeadType;
     const matchesSearch =
       !searchQuery.trim() ||
       project.client.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.district.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesDistrict && matchesSearch;
+    return matchesDistrict && matchesLeadType && matchesSearch;
   });
 
   const pipelineValue = projects
@@ -464,10 +578,36 @@ export default function PipelinesPage() {
     }
   };
 
-  // Open Stage Swimlane Column Renderer (High-Craft Linear/Attio Style)
-  const renderStageLane = (stage) => {
+  // Open Stage Swimlane Column Renderer (High-Craft Linear/Attio Style with Depth & Status Accents)
+  const renderStageLane = (stage, isAdaptive = false) => {
     const stageMeta = stageWithMeta(stage, pipeline);
     const matchedProjects = filteredProjects.filter((project) => {
+      // 1. In Subsidy Flow Pipeline: match projects in subsidy flow (final step of lifecycle)
+      if (pipeline.id === "subsidy") {
+        const canon = STAGE_ALIASES[project.stage] || project.stage;
+        return canon === stage.id;
+      }
+
+      // 2. In Project Execution Pipeline: multi-track parallel routing
+      if (pipeline.id === "execution") {
+        if (activeRole.id === "liaison_officer") {
+          const lStage = project.liaisonStage || (["exec_registration", "exec_eb_application_submitted", "exec_eb_inspection_pending", "exec_system_activated"].includes(project.stage) ? project.stage : null);
+          const canon = STAGE_ALIASES[lStage] || lStage;
+          return canon === stage.id;
+        }
+
+        if (activeRole.id === "stores_manager" || activeRole.id === "epc_engineer") {
+          const epcStage = project.epcStage || (["exec_material_planning", "exec_material_dispatched", "exec_installation_in_progress", "exec_installation_completed", "exec_system_activated"].includes(project.stage) ? project.stage : null);
+          const canon = STAGE_ALIASES[epcStage] || epcStage;
+          return canon === stage.id;
+        }
+
+        // Full Pipeline / Super Admin view
+        const canon = STAGE_ALIASES[project.stage] || project.stage;
+        return canon === stage.id || project.liaisonStage === stage.id || project.epcStage === stage.id;
+      }
+
+      // 3. Sales Pipeline (Standard)
       const canon = STAGE_ALIASES[project.stage] || project.stage;
       return canon === stage.id;
     });
@@ -476,16 +616,38 @@ export default function PipelinesPage() {
     const isTargetStep = Boolean(stepParam) && stage.checklist.includes(parseInt(stepParam.replace(/^[^0-9]+/, ""), 10));
     const isInfoOpen = expandedInfoStageId === stage.id;
 
+    // Read dynamic SLA from Settings config if configured by admin
+    let dynamicSla = stage.slaDays;
+    let dynamicSlaHours = 0;
+    try {
+      const savedConfig = localStorage.getItem("nirt_sales_stages_config");
+      if (savedConfig) {
+        const parsed = JSON.parse(savedConfig);
+        const match = parsed.find(
+          (s) => s.code?.toLowerCase() === stage.id?.replace("sales_", "").toLowerCase() ||
+                 s.name?.toLowerCase() === stage.title?.toLowerCase()
+        );
+        if (match) {
+          if (match.slaDays !== undefined && match.slaDays !== null) dynamicSla = match.slaDays;
+          if (match.slaHours !== undefined && match.slaHours !== null) dynamicSlaHours = match.slaHours;
+        }
+      }
+    } catch {}
+
+    const stageSlaLabel = dynamicSlaHours > 0 ? `${dynamicSla}d ${dynamicSlaHours}h` : `${dynamicSla}d`;
+
     return (
       <section
         key={stage.id}
         id={`stage-lane-${stage.id}`}
-        className={`w-[290px] sm:w-[310px] shrink-0 bg-slate-100/60 rounded-2xl p-3.5 flex flex-col transition-all duration-200 ${
-          isTargetStep ? "ring-2 ring-blue-500 bg-blue-50/40" : ""
+        className={`${
+          isAdaptive ? "w-full" : "w-[305px] sm:w-[320px] shrink-0"
+        } bg-slate-50 border border-slate-300/50 rounded-2xl p-3.5 flex flex-col shadow-xs transition-all duration-200 ${
+          isTargetStep ? "ring-2 ring-blue-500 border-blue-400 bg-blue-50/50" : ""
         }`}
       >
         {/* Compact Column Header */}
-        <div className="pb-2.5 mb-2.5 border-b border-slate-200/60">
+        <div className="pb-2.5 mb-2.5 border-b border-slate-200">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="w-5 h-5 rounded-md bg-zinc-900 text-white text-[10px] font-mono font-bold flex items-center justify-center shrink-0">
@@ -497,9 +659,19 @@ export default function PipelinesPage() {
             </div>
             
             <div className="flex items-center gap-1 shrink-0">
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-zinc-700 border border-zinc-200/80 shadow-2xs">
+              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-zinc-700 border border-zinc-200 shadow-2xs">
                 {matchedProjects.length}
               </span>
+              {matchedProjects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => toggleStageCards(matchedProjects.map((p) => p.id))}
+                  className="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/60 transition-colors"
+                  title="Toggle collapse / expand for this stage's cards"
+                >
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setExpandedInfoStageId(isInfoOpen ? null : stage.id)}
@@ -516,7 +688,7 @@ export default function PipelinesPage() {
           <div className="flex items-center justify-between text-[10px] text-zinc-500 font-mono mt-1 pt-0.5">
             <span className="flex items-center gap-1">
               <Clock className="w-3 h-3 text-zinc-400" />
-              SLA {stage.slaDays}d
+              SLA {stageSlaLabel}
             </span>
             <span className="font-semibold text-zinc-700">
               {stageTotalVal > 0 ? formatINR(stageTotalVal) : "—"}
@@ -525,7 +697,7 @@ export default function PipelinesPage() {
 
           {/* Expandable Stage Details Tray */}
           {isInfoOpen && (
-            <div className="mt-2 p-2 rounded-xl bg-white border border-zinc-200/90 text-[11px] space-y-1.5 animate-in fade-in duration-150">
+            <div className="mt-2 p-2 rounded-xl bg-white border border-zinc-200 text-[11px] space-y-1.5 animate-in fade-in duration-150 shadow-xs">
               <p className="text-zinc-600 text-[10px] leading-relaxed">{stage.description}</p>
               <div className="flex items-center gap-1 flex-wrap pt-1 border-t border-zinc-100">
                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700">
@@ -550,121 +722,304 @@ export default function PipelinesPage() {
           {matchedProjects.map((project) => {
             const hardLocked = Boolean(stage.requiresAdvance) && !project.advanceCleared;
             const canAdvance = authorized && !hardLocked;
-            const slaExceeded = (project.daysInStage || 0) > stage.slaDays;
-            const slaWarning = (project.daysInStage || 0) >= stage.slaDays * 0.8;
+            const slaExceeded = (project.daysInStage || 0) > dynamicSla;
+            const slaWarning = (project.daysInStage || 0) >= dynamicSla * 0.8;
             const slaBadgeStyle = slaExceeded
-              ? "bg-rose-50 text-rose-700"
+              ? "bg-rose-50 text-rose-700 font-bold"
               : slaWarning
-              ? "bg-amber-50 text-amber-700"
+              ? "bg-slate-100 text-slate-800 font-bold"
               : "bg-slate-100 text-slate-600";
+            const cardAccent = slaExceeded
+              ? "border-l-4 border-l-rose-500"
+              : slaWarning
+              ? "border-l-4 border-l-blue-400"
+              : "border-l-4 border-l-slate-300";
+
+            const expanded = isCardExpanded(project.id);
+            const typeCode = (project.leadType === "COM" || project.category === "Commercial" || project.leadCategory === "Commercial") ? "COM" : "DOM";
+            const isConfirmed = Boolean(
+              project.entityType === "PROJECT" ||
+              project.stage === "sales_deal_confirmed" ||
+              project.stage === "sales_advance_received" ||
+              pipeline.id !== "sales"
+            );
 
             return (
               <article
                 key={project.id}
-                className={`p-4 rounded-xl bg-white shadow-xs hover:shadow-md transition-all duration-150 group space-y-3 cursor-pointer ${
-                  hardLocked ? "ring-1 ring-rose-200 bg-rose-50/15" : "hover:ring-1 hover:ring-slate-200"
+                className={`rounded-xl bg-white border border-slate-200/90 shadow-xs hover:shadow-md transition-all duration-200 group ${cardAccent} ${
+                  hardLocked 
+                    ? "bg-rose-50/20 ring-1 ring-rose-200/50 hover:border-rose-300" 
+                    : "hover:border-slate-300/90"
                 }`}
               >
-                {/* Card Header: Tertiary Metadata & Capacity */}
-                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
-                  <span className="font-medium tracking-wide uppercase">
-                    {project.id}
-                  </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                    {project.capacity || `${project.capacityKw || 0} kW`}
-                  </span>
+                {/* Card Header (Always Visible - Click to toggle accordion) */}
+                <div
+                  onClick={() => toggleCardAccordion(project.id)}
+                  className="p-3 cursor-pointer select-none space-y-1.5 hover:bg-slate-50/60 rounded-xl transition-colors"
+                >
+                  {/* Top Row: Entity Badge, Lead Type (DOM/COM), ID, Capacity/Source & Chevron */}
+                  <div className="flex items-center justify-between gap-1.5 text-[11px] text-slate-400 font-mono">
+                    <div className="flex items-center gap-1 min-w-0">
+                      {project.entityType === "PROJECT" ? (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                          PROJECT
+                        </span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                          LEAD
+                        </span>
+                      )}
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold border shrink-0 ${
+                          typeCode === "COM"
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
+                        }`}
+                        title={typeCode === "COM" ? "Commercial (COM)" : "Residential / Domestic (DOM)"}
+                      >
+                        {typeCode}
+                      </span>
+                      <span className="font-semibold text-slate-700 tracking-wide uppercase truncate max-w-[105px]" title={project.projectId || project.leadId || project.id}>
+                        {project.projectId || project.leadId || project.id}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {isConfirmed && (project.capacity || project.capacityKw) ? (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 whitespace-nowrap">
+                          {project.capacity || `${project.capacityKw || 0} kW`}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 whitespace-nowrap">
+                          {project.source || "Meta Ads"}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="p-0.5 rounded text-slate-400 hover:text-slate-700 transition-colors"
+                        aria-label={expanded ? "Collapse details" : "Expand details"}
+                      >
+                        {expanded ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Client Name & SLA Pill */}
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-900 truncate group-hover:text-blue-600 transition-colors" title={project.client}>
+                      {project.client}
+                    </h4>
+                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 font-mono ${slaBadgeStyle}`}>
+                      {project.daysInStage || 0}d
+                    </span>
+                  </div>
+
+                  {/* Location & Quick Tariff (Only shown when confirmed) */}
+                  <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+                    <p className="truncate flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{project.district || project.location || "Tamil Nadu"}</span>
+                    </p>
+                    {isConfirmed && project.tariff && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-700 border border-zinc-200">
+                        {project.tariff}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                {/* Card Body: Primary Client Name & Location */}
-                <div className="min-w-0">
-                  <h4 className="text-sm sm:text-base font-semibold text-slate-900 leading-snug tracking-tight truncate group-hover:text-blue-600 transition-colors" title={project.client}>
-                    {project.client}
-                  </h4>
-                  <p className="text-xs text-slate-500 truncate flex items-center gap-1 mt-1 font-medium">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{project.district || project.location || "Tamil Nadu"}</span>
-                  </p>
-                </div>
+                {/* Expandable Accordion Body */}
+                {expanded && (
+                  <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-2.5 animate-in fade-in duration-150">
+                    {/* Financial Value & SLA Meter */}
+                    <div className="flex items-center justify-between pt-1 text-xs font-mono tabular-nums">
+                      <span className="font-bold text-slate-900 text-sm">
+                        {isConfirmed && (project.valueNumeric > 0 || project.value) ? (
+                          typeof project.value === 'number' ? formatINR(project.value) : project.value
+                        ) : (
+                          <span className="text-slate-400 font-medium text-xs font-sans">Quotation Pending</span>
+                        )}
+                      </span>
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${slaBadgeStyle}`}>
+                        {project.daysInStage || 0}d / {stage.slaDays}d SLA
+                      </span>
+                    </div>
 
-                {/* Financial Value & SLA Meter */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs font-mono tabular-nums">
-                  <span className="font-bold text-slate-900 text-sm">
-                    {project.value ? (typeof project.value === 'number' ? formatINR(project.value) : project.value) : "—"}
-                  </span>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${slaBadgeStyle}`}>
-                    {project.daysInStage || 0}d / {stage.slaDays}d SLA
-                  </span>
-                </div>
+                    {hardLocked && (
+                      <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[10px] flex items-center gap-1.5 font-semibold">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Negotiated Advance Gate Lock</span>
+                      </div>
+                    )}
 
-                {hardLocked && (
-                  <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[10px] flex items-center gap-1.5 font-semibold">
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
-                    <span>80% Advance Gate Lock</span>
+                    {(stage.id === "exec_registration" || stage.id === "step_08") && (
+                      <div className="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80 text-blue-900 text-[10px] flex items-center justify-between font-mono">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <Layers className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <span>KYC Sub-Pipeline</span>
+                        </span>
+                        <span className="font-bold px-1.5 py-0.5 rounded bg-white text-blue-700 border border-blue-200 shadow-2xs">
+                          {project.documents?.filter(d => d.status === "Verified").length || 3}/5 Ready
+                        </span>
+                      </div>
+                    )}
+
+                    {stage.id === "exec_eb_application_submitted" && (
+                      <div className="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80 text-blue-900 text-[10px] flex items-center justify-between font-mono">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <span>EB App: {project.ebApplicationNumber || "TNEB-NM-4410"}</span>
+                        </span>
+                        <span className="font-bold px-1.5 py-0.5 rounded bg-white text-emerald-700 border border-emerald-200 shadow-2xs">
+                          Docket Filed ✓
+                        </span>
+                      </div>
+                    )}
+
+                    {stage.id === "exec_eb_inspection_pending" && (
+                      <div className="p-2 rounded-lg bg-blue-50/70 border border-blue-200/80 text-blue-900 text-[10px] flex items-center justify-between font-mono">
+                        <span className="flex items-center gap-1.5 font-semibold truncate max-w-[155px]">
+                          <ShieldCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                          <span className="truncate">{project.inspectorDetails ? project.inspectorDetails.split(",")[0] : "AE / O&M"}</span>
+                        </span>
+                        <span className="font-bold px-1.5 py-0.5 rounded bg-white text-blue-700 border border-blue-200 shadow-2xs shrink-0">
+                          {project.pendingCorrections && !project.pendingCorrections.includes("None") ? "Pending Defect Fix" : "Inspection Cleared"}
+                        </span>
+                      </div>
+                    )}
+
+                    {stage.id === "exec_system_activated" && (
+                      <div className="p-2 rounded-lg bg-emerald-50/80 border border-emerald-200 text-emerald-950 text-[10px] flex items-center justify-between font-mono">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <Zap className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>Reading: {project.initialGenerationReading ? `${project.initialGenerationReading} kWh` : "14.5 kWh"}</span>
+                        </span>
+                        <span className="font-bold px-1.5 py-0.5 rounded bg-white text-emerald-700 border border-emerald-200 shadow-2xs">
+                          Active ✓
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Multi-Track Parallel Badges (Liaison & EPC) */}
+                    {(project.liaisonStage || project.epcStage) && (
+                      <div className="pt-1 flex flex-wrap items-center gap-1 font-mono text-[9px]">
+                        {project.liaisonStage && (
+                          <span
+                            className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 font-semibold"
+                            title={`DISCOM Liaison: ${getStageById(project.liaisonStage)?.title || project.liaisonStage}`}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                            EB: {getStageById(project.liaisonStage)?.shortTitle || getStageById(project.liaisonStage)?.title?.split(" ")[0] || "Liaison"}
+                          </span>
+                        )}
+                        {project.epcStage && (
+                          <span
+                            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1 font-semibold"
+                            title={`EPC Site: ${getStageById(project.epcStage)?.title || project.epcStage}`}
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
+                            EPC: {getStageById(project.epcStage)?.shortTitle || getStageById(project.epcStage)?.title?.split(" ")[0] || "Site"}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Card Action Buttons (Outline & Contextual) */}
+                    <div className="pt-2 flex items-center justify-between gap-1.5 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditTargetProject(project);
+                          setIsEditModalOpen(true);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                        title="Audit Stage Reassignment"
+                      >
+                        <FileCheck className="w-3.5 h-3.5" />
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        {stage.pipelineId === "sales" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const isCommercial = project.category === "Commercial" || project.leadCategory === "Commercial" || parseFloat(project.capacity || 0) >= 20;
+                              if (isCommercial) {
+                                setCommercialProposalTarget(project);
+                              } else {
+                                setOrderClosingTarget(project);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                            title={
+                              (project.category === "Commercial" || project.leadCategory === "Commercial" || parseFloat(project.capacity || 0) >= 20)
+                                ? "Generate Commercial Techno-Proposal & DPR"
+                                : "Generate Order Closing Form (V1.26)"
+                            }
+                          >
+                            {(project.category === "Commercial" || project.leadCategory === "Commercial" || parseFloat(project.capacity || 0) >= 20) ? (
+                              <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                            ) : (
+                              <FileText className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
+
+                        {stage.pipelineId === "sales" && stage.id !== "sales_deal_confirmed" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDropProject(project, stage);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            title="Mark as Not Feasible / Lost"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        {stage.pipelineId === "execution" && stage.id !== "exec_on_hold" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleHoldProject(project);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                            title="Pause project on hold"
+                          >
+                            <PauseCircle className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={!canAdvance}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            launchStage(stage, project);
+                          }}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                            canAdvance
+                              ? "border border-slate-200 text-slate-700 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 group-hover:border-slate-300 shadow-2xs active:scale-95"
+                              : "border border-slate-100 text-slate-300 bg-slate-50 cursor-not-allowed"
+                          }`}
+                        >
+                          <span>{stage.actionLabel || "Advance"}</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
-
-                {/* Card Action Buttons (Outline & Contextual) */}
-                <div className="pt-1.5 flex items-center justify-between gap-1.5">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditTargetProject(project);
-                      setIsEditModalOpen(true);
-                    }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                    title="Audit Stage Reassignment"
-                  >
-                    <FileCheck className="w-3.5 h-3.5" />
-                  </button>
-
-                  <div className="flex items-center gap-1.5">
-                    {stage.pipelineId === "sales" && stage.id !== "sales_deal_confirmed" && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDropProject(project, stage);
-                        }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                        title="Mark as Not Feasible / Lost"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-
-                    {stage.pipelineId === "execution" && stage.id !== "exec_on_hold" && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleHoldProject(project);
-                        }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-                        title="Pause project on hold"
-                      >
-                        <PauseCircle className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={!canAdvance}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        launchStage(stage, project);
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                        canAdvance
-                          ? "border border-slate-200 text-slate-700 bg-white hover:bg-slate-900 hover:text-white hover:border-slate-900 group-hover:border-slate-300 shadow-2xs active:scale-95"
-                          : "border border-slate-100 text-slate-300 bg-slate-50 cursor-not-allowed"
-                      }`}
-                    >
-                      <span>{stage.actionLabel || "Advance"}</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
               </article>
             );
           })}
@@ -702,6 +1057,32 @@ export default function PipelinesPage() {
   // Closed Stage Swimlane Card Renderer
   const renderClosedLane = (stage) => {
     const matchedProjects = filteredProjects.filter((project) => {
+      // 1. In Subsidy Flow Pipeline: match projects in subsidy flow (final step of lifecycle)
+      if (pipeline.id === "subsidy") {
+        const canon = STAGE_ALIASES[project.stage] || project.stage;
+        return canon === stage.id;
+      }
+
+      // 2. In Project Execution Pipeline: multi-track parallel routing
+      if (pipeline.id === "execution") {
+        if (activeRole.id === "liaison_officer") {
+          const lStage = project.liaisonStage || (["exec_registration", "exec_eb_application_submitted", "exec_eb_inspection_pending", "exec_system_activated"].includes(project.stage) ? project.stage : null);
+          const canon = STAGE_ALIASES[lStage] || lStage;
+          return canon === stage.id;
+        }
+
+        if (activeRole.id === "stores_manager" || activeRole.id === "epc_engineer") {
+          const epcStage = project.epcStage || (["exec_material_planning", "exec_material_dispatched", "exec_installation_in_progress", "exec_installation_completed", "exec_system_activated"].includes(project.stage) ? project.stage : null);
+          const canon = STAGE_ALIASES[epcStage] || epcStage;
+          return canon === stage.id;
+        }
+
+        // Full Pipeline / Super Admin view
+        const canon = STAGE_ALIASES[project.stage] || project.stage;
+        return canon === stage.id || project.liaisonStage === stage.id || project.epcStage === stage.id;
+      }
+
+      // 3. Sales Pipeline (Standard)
       const canon = STAGE_ALIASES[project.stage] || project.stage;
       return canon === stage.id;
     });
@@ -744,24 +1125,45 @@ export default function PipelinesPage() {
         </div>
 
         <div className="space-y-2">
-          {matchedProjects.map((project) => (
-            <div key={project.id} className="p-3 rounded-xl bg-zinc-50/80 border border-zinc-200/80 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="text-[10px] font-mono font-bold text-zinc-400">{project.id}</span>
-                  <div className="text-xs font-bold text-zinc-900 truncate">{project.client}</div>
-                </div>
-                <span className="text-xs font-bold text-zinc-900 font-mono">{project.value}</span>
-              </div>
-              
-              <div className="flex items-center justify-between text-[10px] text-zinc-500 font-mono">
-                <span>{project.capacity} · {project.district}</span>
-                <span className={`font-bold px-1.5 py-0.2 rounded border ${badgeStyle}`}>
-                  {stage.title}
-                </span>
-              </div>
+          {matchedProjects.map((project) => {
+            const typeCode = (project.leadType === "COM" || project.category === "Commercial" || project.leadCategory === "Commercial") ? "COM" : "DOM";
+            const isConfirmed = Boolean(
+              isWon ||
+              project.entityType === "PROJECT" ||
+              project.stage === "sales_deal_confirmed" ||
+              project.stage === "sales_advance_received" ||
+              pipeline.id !== "sales"
+            );
 
-              {/* Action Buttons for Closed Stages */}
+            return (
+              <div key={project.id} className="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-mono font-bold text-zinc-400">{project.id}</span>
+                      <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${
+                        typeCode === "COM"
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                          : "bg-blue-50 text-blue-700 border-blue-200"
+                      }`} title={typeCode === "COM" ? "Commercial (COM)" : "Residential / Domestic (DOM)"}>
+                        {typeCode}
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold text-zinc-900 truncate mt-0.5">{project.client}</div>
+                  </div>
+                  <span className="text-xs font-bold text-zinc-900 font-mono">
+                    {isConfirmed && project.value ? project.value : "—"}
+                  </span>
+                </div>
+                
+                <div className="flex items-center justify-between text-[10px] text-zinc-500 font-mono">
+                  <span>{isConfirmed && project.capacity ? `${project.capacity} · ` : ""}{project.district}</span>
+                  <span className={`font-bold px-1.5 py-0.2 rounded border ${badgeStyle}`}>
+                    {stage.title}
+                  </span>
+                </div>
+
+                {/* Action Buttons for Closed Stages */}
               <div className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-zinc-200/60">
                 {isLost && (
                   <button
@@ -792,7 +1194,8 @@ export default function PipelinesPage() {
                 )}
               </div>
             </div>
-          ))}
+          );
+        })}
 
           {matchedProjects.length === 0 && (
             <div className="h-20 rounded-xl border border-dashed border-zinc-200 flex items-center justify-center text-xs text-zinc-400">
@@ -823,173 +1226,216 @@ export default function PipelinesPage() {
         </div>
       )}
 
-      {/* Top Header - High-Craft Linear/Attio Style */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-white border border-zinc-200/90 shadow-2xs">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200">
-              NIRT RENEWABLE ENERGY
-            </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
-              3 Client Pipelines
-            </span>
+      {/* BAR 1: Compact Top Header with Integrated 3-Pipeline Switcher & Active Role  */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 sm:p-4  ">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2">
+              
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+                Role: {activeRole.title}
+              </span>
+            </div>
+            <h1 className="text-lg sm:text-xl font-black text-zinc-900 tracking-tight mt-0.5">
+              Operations Pipeline Board
+            </h1>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-zinc-900 tracking-tight mt-1">
-            Operations Pipeline Board
-          </h1>
-          <p className="text-xs text-zinc-500 mt-0.5 font-medium">
-            3 Structured Client Operational Flows: <strong>1. Sales Pipeline</strong> (7 Open · 3 Closed), <strong>2. Project Execution Pipeline</strong> (12 Open · 2 Closed), and <strong>3. Subsidy Flow Pipeline</strong> (3 Open · 1 Closed).
-          </p>
+
+          {/* Sleek Segmented 3-Pipeline Switcher Tabs (Replaces 140px Giant Cards) */}
+          
         </div>
 
-        {/* Live Counters */}
+        {/* Compact Metrics Strip */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="px-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-right">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 block font-mono">
-              Open Stages
-            </span>
-            <span className="text-sm font-black font-mono text-zinc-900">{openStageCount}</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-right">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 block font-mono">
-              Closed Stages
-            </span>
-            <span className="text-sm font-black font-mono text-emerald-700">{closedStageCount}</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 text-right">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 block font-mono">
-              Active Value
-            </span>
-            <span className="text-sm font-black font-mono text-blue-700">{formatINR(pipelineValue)}</span>
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 gap-1">
+            {PIPELINE_LIST.map((item) => {
+              const isSelected = selectedPipelineKey === item.id;
+              const openCount = projects.filter((p) => {
+                const canon = STAGE_ALIASES[p.stage] || p.stage;
+                return item.stages.some((s) => s.id === canon);
+              }).length;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => goToPipeline(item.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    isSelected
+                      ? "bg-white text-slate-900 shadow-xs border border-slate-200/80"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>{item.code}. {item.title.replace(" Pipeline", "")}</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
+                    isSelected ? "bg-blue-100 text-blue-700 font-bold" : "bg-slate-200/80 text-slate-600"
+                  }`}>
+                    {openCount}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* 3 Pipeline Switcher Cards (Linear/Apple Segmented Style) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        {PIPELINE_LIST.map((item) => {
-          const isSelected = selectedPipelineKey === item.id;
-          const openCount = projects.filter((project) => {
-            const canon = STAGE_ALIASES[project.stage] || project.stage;
-            return item.stages.some((stage) => stage.id === canon);
-          }).length;
-          const closedCount = projects.filter((project) => {
-            const canon = STAGE_ALIASES[project.stage] || project.stage;
-            return item.closedStages.some((stage) => stage.id === canon);
-          }).length;
-
-          return (
+      {/* BAR 2: Unified Control Toolbar (Merges View Modes + Role Filter + Search + District) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 p-2 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* 3 View Tabs */}
+          <div className="flex items-center space-x-1 p-0.5 bg-slate-100 rounded-xl">
             <button
-              key={item.id}
               type="button"
-              aria-pressed={isSelected}
-              onClick={() => goToPipeline(item.id)}
-              className={`text-left rounded-2xl p-4 transition-all relative overflow-hidden group ${
-                isSelected
-                  ? "bg-blue-50/70 text-slate-900 border-2 border-blue-600 shadow-sm ring-1 ring-blue-600/10"
-                  : "bg-white text-slate-700 border border-slate-200 hover:border-slate-300 hover:shadow-xs"
+              onClick={() => setViewMode("active")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                viewMode === "active" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
-                  isSelected ? "bg-blue-100 text-blue-700 border-blue-200" : "bg-slate-100 text-slate-600 border-slate-200"
-                }`}>
-                  Pipeline {item.code}
-                </span>
-                <span className={`text-[10px] font-mono font-semibold ${isSelected ? "text-blue-700" : "text-slate-400"}`}>
-                  {item.openStagesLabel}
-                </span>
-              </div>
-
-              <h2 className="text-sm font-bold tracking-tight text-slate-900 mt-1.5">
-                {item.titleLong}
-              </h2>
-
-              <p className={`text-[11px] mt-0.5 leading-snug line-clamp-1 ${isSelected ? "text-slate-600" : "text-slate-500"}`}>
-                {item.description}
-              </p>
-
-              <div className={`flex items-center justify-between pt-2.5 mt-2.5 border-t text-xs font-mono tabular-nums ${
-                isSelected ? "border-blue-200/60" : "border-slate-100"
-              }`}>
-                <span className="font-bold text-slate-900">
-                  {openCount} Open Projects
-                </span>
-                <span className={isSelected ? "text-blue-700 font-bold" : "text-slate-500 font-semibold"}>
-                  {closedCount} Closed
-                </span>
-              </div>
+              <Layers className="w-3.5 h-3.5 text-blue-600" />
+              <span>Open ({pipeline.stages.length})</span>
             </button>
-          );
-        })}
-      </div>
+            <button
+              type="button"
+              onClick={() => setViewMode("closed")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                viewMode === "closed" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Closed ({pipeline.closedStages.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("archive")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                viewMode === "archive" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Archive className="w-3.5 h-3.5 text-slate-500" />
+              <span>Archive ({droppedProjects.length})</span>
+            </button>
+          </div>
 
-      {/* Control Toolbar: View Modes, Circle Filter, Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2 rounded-2xl bg-white border border-zinc-200/90 shadow-2xs">
-        {/* 3 View Tabs */}
-        <div className="flex items-center space-x-1 p-1 bg-zinc-100 rounded-xl">
+          {/* Integrated Role Filter Toggle (Eliminates the separate 4th bar) */}
+          {!isMasterAdmin && (
+            <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-xl border border-slate-200/70">
+              <button
+                type="button"
+                onClick={() => setStageFilterMode("role")}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
+                  stageFilterMode === "role"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                My Stages ({roleOwnedStages.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStageFilterMode("all")}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
+                  stageFilterMode === "all"
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Full Pipeline ({pipeline.stages.length})
+              </button>
+            </div>
+          )}
+
+          {/* Global Density / Accordion Toggle */}
           <button
             type="button"
-            onClick={() => setViewMode("active")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              viewMode === "active" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-            }`}
+            onClick={toggleGlobalAccordion}
+            className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-colors shadow-2xs"
+            title={isCompactView ? "Expand all cards to show full details" : "Collapse all cards for 30+ daily leads density"}
           >
-            <Layers className="w-3.5 h-3.5 text-blue-600" />
-            <span>Open Stages ({pipeline.stages.length})</span>
+            {isCompactView ? (
+              <>
+                <Maximize2 className="w-3.5 h-3.5 text-blue-600" />
+                <span>Expand All</span>
+              </>
+            ) : (
+              <>
+                <Minimize2 className="w-3.5 h-3.5 text-slate-600" />
+                <span>Compact Cards</span>
+              </>
+            )}
           </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("closed")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              viewMode === "closed" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Closed Stages ({pipeline.closedStages.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("archive")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-              viewMode === "archive" ? "bg-white text-zinc-900 shadow-xs" : "text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            <Archive className="w-3.5 h-3.5 text-zinc-500" />
-            <span>Loss Archive ({droppedProjects.length})</span>
-          </button>
+
+          {/* Lead Type Segmented Filter (DOM / COM) */}
+          <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-xl border border-slate-200/70 text-xs">
+            <button
+              type="button"
+              onClick={() => setSelectedLeadType("All")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
+                selectedLeadType === "All"
+                  ? "bg-white text-slate-900 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              All Types
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedLeadType("DOM")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
+                selectedLeadType === "DOM"
+                  ? "bg-white text-blue-700 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+              title="Residential / Domestic Solar"
+            >
+              {/* <span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> */}
+              <span className="text-blue-700 font-bold">DOM</span>
+              <span className="hidden xl:inline text-[9px] text-slate-400 font-normal">(Domestic)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedLeadType("COM")}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 ${
+                selectedLeadType === "COM"
+                  ? "bg-white text-emerald-700 shadow-2xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+              title="Commercial / Industrial Solar"
+            >
+              {/* <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> */}
+              <span className="text-emerald-700 font-bold">COM</span>
+              <span className="hidden xl:inline text-[9px] text-slate-400 font-normal">(Commercial)</span>
+            </button>
+          </div>
         </div>
 
         {/* Search, District Filter & Excel Upload Button */}
-        <div className="flex items-center gap-2">
-          {/* Primary Upload Excel Leads Button (Visible on Sales Pipeline) */}
+        <div className="flex items-center gap-2 flex-1 sm:justify-end">
           {selectedPipelineKey === "sales" && can("sales", "create") && (
             <button
               type="button"
               onClick={() => setIsExcelImportModalOpen(true)}
-              className="rounded-md border border-amber-600 bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-400 whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all shadow-sm active:scale-95"
+              className="rounded-lg border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all shadow-xs active:scale-95"
               title="Upload Excel/CSV lead sheets into Sales Pipeline"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Upload Excel Leads</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Upload Leads</span>
             </button>
           )}
 
-          <div className="relative flex-1 sm:w-56">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search client, ID, district..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 placeholder:text-zinc-400 font-medium"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 placeholder:text-slate-400 font-medium"
             />
           </div>
 
           <select
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-xl border border-zinc-200 bg-zinc-50 font-semibold text-zinc-700 focus:outline-none focus:ring-1 focus:ring-zinc-900"
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900"
           >
             {DISTRICTS.map((district) => (
               <option key={district} value={district}>{district === "All" ? "All circles" : district}</option>
@@ -1001,60 +1447,30 @@ export default function PipelinesPage() {
       {/* VIEW 1: OPEN STAGES KANBAN BOARD */}
       {viewMode === "active" && (
         <div className="space-y-3">
-          {/* Role Filter Banner (Clean & Subtle) */}
-          {!isMasterAdmin && (
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-50 border border-zinc-200 text-xs">
-              <span className="text-zinc-600 font-medium text-[11px]">
-                Active Role: <strong className="text-zinc-900">{activeRole.title}</strong> · {isFilteringByRole ? `Showing ${displayedStages.length} assigned stages` : `Full pipeline (${pipeline.stages.length} stages)`}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setStageFilterMode("role")}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
-                    stageFilterMode === "role"
-                      ? "bg-zinc-900 text-white shadow-xs"
-                      : "bg-white text-zinc-600 border border-zinc-200 hover:text-zinc-900"
-                  }`}
-                >
-                  My Stages ({roleOwnedStages.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStageFilterMode("all")}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
-                    stageFilterMode === "all"
-                      ? "bg-zinc-900 text-white shadow-xs"
-                      : "bg-white text-zinc-600 border border-zinc-200 hover:text-zinc-900"
-                  }`}
-                >
-                  Full Pipeline ({pipeline.stages.length})
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Kanban Columns (Horizontal Scroll with Custom Scrollbar) */}
           {displayedStages.length === 0 ? (
-            <div className="p-8 text-center bg-white rounded-2xl border border-zinc-200 space-y-3">
-              <ShieldAlert className="w-8 h-8 text-zinc-400 mx-auto" />
-              <h3 className="text-sm font-bold text-zinc-900">
+            <div className="p-8 text-center bg-white rounded-2xl border border-slate-200 space-y-3 shadow-xs">
+              <ShieldAlert className="w-8 h-8 text-slate-400 mx-auto" />
+              <h3 className="text-sm font-bold text-slate-900">
                 No stages assigned to {activeRole.title} in {pipeline.titleLong}
               </h3>
-              <p className="text-xs text-zinc-500 max-w-md mx-auto">
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
                 Your role does not own steps in this pipeline. Switch to Full Pipeline view to inspect cross-functional progress.
               </p>
               <button
                 type="button"
                 onClick={() => setStageFilterMode("all")}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-900 text-white shadow-xs"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white shadow-xs hover:bg-black transition-colors"
               >
                 View Full Pipeline Board
               </button>
             </div>
+          ) : isAdaptiveGrid ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 w-full pb-6 pt-1">
+              {displayedStages.map((stage) => renderStageLane(stage, true))}
+            </div>
           ) : (
-            <div className="flex items-start space-x-3 overflow-x-auto pb-6 pt-1 [-webkit-overflow-scrolling:touch]">
-              {displayedStages.map((stage) => renderStageLane(stage))}
+            <div className="flex items-start space-x-3.5 overflow-x-auto pb-6 pt-1 [-webkit-overflow-scrolling:touch]">
+              {displayedStages.map((stage) => renderStageLane(stage, false))}
             </div>
           )}
         </div>
@@ -1063,7 +1479,7 @@ export default function PipelinesPage() {
       {/* VIEW 2: CLOSED STAGES (Won, Lost, Hold) */}
       {viewMode === "closed" && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
+          <div className="p-4 rounded-2xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-zinc-900">
@@ -1088,7 +1504,7 @@ export default function PipelinesPage() {
       {/* VIEW 3: LOSS ARCHIVE */}
       {viewMode === "archive" && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
+          <div className="p-4 rounded-2xl">
             <h3 className="text-sm font-bold text-zinc-900">
               Pipeline Loss & Cancellation Archive
             </h3>
@@ -1241,6 +1657,24 @@ export default function PipelinesPage() {
           showNotification(`Successfully batch-imported ${newProjects.length} leads into Sales Pipeline.`);
         }}
       />
+
+      {/* Official V1.26 Order Closing Form Modal (Domestic) */}
+      {orderClosingTarget && (
+        <OrderClosingFormModal
+          isOpen={!!orderClosingTarget}
+          onClose={() => setOrderClosingTarget(null)}
+          data={orderClosingTarget}
+        />
+      )}
+
+      {/* Official Commercial Techno-Proposal & DPR Modal (Commercial 20kW - 100kW) */}
+      {commercialProposalTarget && (
+        <CommercialProposalModal
+          isOpen={!!commercialProposalTarget}
+          onClose={() => setCommercialProposalTarget(null)}
+          data={commercialProposalTarget}
+        />
+      )}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export const INITIAL_APPROVAL_REQUESTS = [
   {
     id: "APR-PROP-101",
     workflowType: "proposal",
-    title: "Commercial Proposal Revision v1.2 (5.4 kWp TOPCon)",
+    title: "Commercial Proposal Revision v1.2 (3.3 kWp TOPCon)",
     projectId: "NIRT-26-0042",
     customerName: "K. Sengottaiyan",
     customerCode: "CUST-SLM-0089",
@@ -30,12 +30,12 @@ export const INITIAL_APPROVAL_REQUESTS = [
       time: "02:15 PM IST"
     },
     details: {
-      capacityKw: 5.4,
-      totalValue: 275396,
-      customerPayable: 197396,
+      capacityKw: 3.3,
+      totalValue: 215000,
+      customerPayable: 137000,
       structureType: "Elevated HDGI 1.5m Clearance",
       discountApplied: "3% Goodwill Concession (Authorized by MD)",
-      inverter: "Sungrow 5.0 kW Dual-MPPT"
+      inverter: "Growatt MIC 3300TL-X (3.3 kW 1-Ph)"
     },
     status: "Approved",
     history: [

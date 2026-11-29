@@ -160,7 +160,7 @@ export const INITIAL_INSTALLATION_DATA = {
     startDate: "2026-11-01",
     targetCompletionDate: "2026-11-08",
     actualCompletionDate: null,
-    weatherConditions: "Clear Sky / 32°C (Optimal for Rooftop Work)",
+    weatherConditions: "",
     installationTeam: {
       leadEngineer: {
         name: "Er. K. Vasanth, B.E. (EEE)",

@@ -50,9 +50,7 @@ export default function DISCOMSanctionCertificateModal({ isOpen, onClose, discom
         <div className="p-8 overflow-y-auto space-y-6 flex-1 bg-white text-slate-900 font-sans">
           {/* Official DISCOM Header */}
           <div className="text-center border-b-2 border-slate-900 pb-5 space-y-1">
-            <div className="w-12 h-12 mx-auto rounded-full bg-blue-700 text-white flex items-center justify-center font-black text-lg mb-2 shadow-xs">
-              ⚡
-            </div>
+            
             <h2 className="text-base font-black tracking-wide text-slate-900 uppercase">
               TAMIL NADU GENERATION AND DISTRIBUTION CORPORATION LIMITED (TANGEDCO)
             </h2>

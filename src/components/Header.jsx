@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Search, Bell, ChevronRight, Zap, PanelLeftClose, PanelLeftOpen, Menu, ChevronDown, Shield, Check } from "lucide-react";
+import { Search, Bell, ChevronRight, Zap, PanelLeftClose, PanelLeftOpen, Menu, ChevronDown, Shield, Check, LogOut } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import { useSidebar } from "@/context/SidebarContext";
 import { useRole } from "@/context/RoleContext";
@@ -54,9 +54,9 @@ export default function Header() {
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-zinc-200/80 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <header className="h-16 bg-white  border-b border-zinc-200/80 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
         
-        {/* Left: Mobile Hamburger & Desktop Collapse Toggle */}
+        {/* Left: Mobile Hamburger & Desktop Collapse Toggle shadow-lg shadow-blue-400/50 */}
         <div className="flex items-center space-x-2 sm:space-x-3 text-xs font-mono min-w-0">
           
           <button
@@ -143,6 +143,19 @@ export default function Header() {
                       {activeRole.id === role.id && <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />}
                     </button>
                   ))}
+                </div>
+
+                {/* Tucked Sign Out Link */}
+                <div className="p-2 border-t border-zinc-200 bg-zinc-50 flex items-center justify-between">
+                  <div className="text-[10px] text-zinc-500 font-mono">Current Session</div>
+                  <Link
+                    to="/login"
+                    onClick={() => setIsRoleDropdownOpen(false)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:text-rose-900 hover:bg-rose-50 rounded transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </Link>
                 </div>
               </div>
             )}

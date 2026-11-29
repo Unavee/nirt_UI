@@ -6,15 +6,38 @@ import {
   FolderKanban, 
   Search, 
   ChevronRight, 
-  Plus
+  Plus,
+  Clock,
+  CheckCircle2
 } from "lucide-react";
+
+export const isProjectClosed = (project) => {
+  if (!project) return false;
+  if (project.closureStatus === "closed" || project.isClosed === true) return true;
+  const closedStages = [
+    "exec_project_completed", 
+    "subsidy_received", 
+    "closed", 
+    "completed", 
+    "commissioned",
+    "sales_won"
+  ];
+  if (closedStages.includes(project.stage)) return true;
+  const s = (project.stageName || project.status || "").toLowerCase();
+  return s.includes("completed") || s.includes("closed") || s.includes("commissioned") || s.includes("subsidy received");
+};
 
 export default function ProjectsRegistryPage() {
   const [projectsList, setProjectsList] = useState(MOCK_PROJECTS);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [pipelineFilter, setPipelineFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all"); // "all" | "ongoing" | "closed"
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const totalCount = projectsList.length;
+  const ongoingCount = projectsList.filter((p) => !isProjectClosed(p)).length;
+  const closedCount = projectsList.filter((p) => isProjectClosed(p)).length;
 
   const filteredProjects = projectsList.filter((p) => {
     const matchesSearch =
@@ -29,7 +52,11 @@ export default function ProjectsRegistryPage() {
     const matchesPipeline =
       pipelineFilter === "all" || p.pipeline === pipelineFilter;
 
-    return matchesSearch && matchesCategory && matchesPipeline;
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "closed" ? isProjectClosed(p) : !isProjectClosed(p));
+
+    return matchesSearch && matchesCategory && matchesPipeline && matchesStatus;
   });
 
   return (
@@ -45,33 +72,67 @@ export default function ProjectsRegistryPage() {
             Central repository of all ongoing, installed, and commissioned rooftop solar plants
           </p>
         </div>
-
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="bg-zinc-950 hover:bg-black text-white px-4 py-2.5 text-xs font-semibold flex items-center space-x-2 transition-all shadow-sm active:scale-[0.99] cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Customer Project</span>
-        </button>
       </div>
 
       {/* Filter and Search Bar with Exact Padding & Alignment */}
-      <div className="p-4 bg-white border border-zinc-200/80 shadow-2xs flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div className="p-4 bg-white border border-zinc-200/80 shadow-2xs flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
         
-        {/* Search Input */}
-        <div className="relative w-full sm:w-80 flex items-center">
-          <Search className="w-3.5 h-3.5 absolute left-3 text-zinc-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search Name, Project ID, EB No, District..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 text-xs border border-zinc-200 bg-zinc-50/50 focus:bg-white focus:outline-hidden focus:border-black transition-colors shadow-2xs"
-          />
+        {/* Left Side: Search Input & Lifecycle Segmented Tabs */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          {/* Search Input */}
+          <div className="relative w-full sm:w-72 flex items-center">
+            <Search className="w-3.5 h-3.5 absolute left-3 text-zinc-400 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search Name, Project ID, EB No, District..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full h-9 pl-9 pr-3 text-xs border border-zinc-200 bg-zinc-50/50 focus:bg-white focus:outline-hidden focus:border-black transition-colors shadow-2xs"
+            />
+          </div>
+
+          {/* On-going vs Closed Segmented Buttons */}
+          <div className="inline-flex p-0.5 bg-zinc-100 border border-zinc-200 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setStatusFilter("all")}
+              className={`px-3 py-1.5 text-xs font-semibold transition-all ${
+                statusFilter === "all"
+                  ? "bg-black text-white shadow-xs"
+                  : "text-zinc-600 hover:text-black hover:bg-zinc-200/60"
+              }`}
+            >
+              All Projects ({totalCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter("ongoing")}
+              className={`px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                statusFilter === "ongoing"
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "text-zinc-600 hover:text-black hover:bg-zinc-200/60"
+              }`}
+            >
+              <Clock className="w-3 h-3" />
+              On-going ({ongoingCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusFilter("closed")}
+              className={`px-3 py-1.5 text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                statusFilter === "closed"
+                  ? "bg-emerald-700 text-white shadow-xs"
+                  : "text-zinc-600 hover:text-black hover:bg-zinc-200/60"
+              }`}
+            >
+              <CheckCircle2 className="w-3 h-3" />
+              Closed ({closedCount})
+            </button>
+          </div>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+        {/* Right Side: Category and Pipeline Dropdowns */}
+        <div className="flex flex-wrap gap-2 items-center">
           
           <select
             value={categoryFilter}
@@ -111,13 +172,32 @@ export default function ProjectsRegistryPage() {
                   {p.district || "Salem"}
                 </span>
               </div>
-              <span className="text-xs font-mono font-bold bg-zinc-50 border border-zinc-200 px-2 py-0.5 text-black">
-                {p.capacityKw} kW
-              </span>
+              <div className="flex items-center gap-1.5">
+                {isProjectClosed(p) ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                    Closed
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200">
+                    <Clock className="w-2.5 h-2.5 text-blue-600" />
+                    On-going
+                  </span>
+                )}
+                <span className="text-xs font-mono font-bold bg-zinc-50 border border-zinc-200 px-2 py-0.5 text-black">
+                  {p.capacityKw} kW
+                </span>
+              </div>
             </div>
 
             <div>
-              <h3 className="font-bold text-sm text-black leading-tight">{p.customerName}</h3>
+              <Link
+                to={`/customers/${p.customerCode || p.id}`}
+                className="font-bold text-sm text-black leading-tight hover:text-blue-700 hover:underline block"
+                title="View Customer Profile"
+              >
+                {p.customerName}
+              </Link>
               <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 EB: {p.ebConsumerNumber || p.consumerNumber || "Pending"} • {p.phone || p.customerPhone || "Mobile on file"}
               </div>
@@ -187,7 +267,13 @@ export default function ProjectsRegistryPage() {
 
                 {/* Customer Details */}
                 <td className="py-4 px-5 border-r border-zinc-100 align-top">
-                  <div className="font-bold text-black text-sm">{p.customerName}</div>
+                  <Link
+                    to={`/customers/${p.customerCode || p.id}`}
+                    className="font-bold text-black text-sm hover:text-blue-700 hover:underline block"
+                    title="View Customer Profile"
+                  >
+                    {p.customerName}
+                  </Link>
                   <div className="text-[11px] text-zinc-500 mt-0.5 font-mono">
                     EB: {p.consumerNumber} • {p.phone}
                   </div>
@@ -204,8 +290,21 @@ export default function ProjectsRegistryPage() {
                   </span>
                 </td>
 
-                {/* Stage */}
+                {/* Stage & Lifecycle */}
                 <td className="py-4 px-5 border-r border-zinc-100 align-top">
+                  <div className="flex items-center gap-1.5 mb-1.5">
+                    {isProjectClosed(p) ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                        Closed
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-800 border border-blue-200">
+                        <Clock className="w-2.5 h-2.5 text-blue-600" />
+                        On-going
+                      </span>
+                    )}
+                  </div>
                   <span className="font-semibold text-black block">{p.stageName}</span>
                   <span className="text-[10px] text-zinc-400 uppercase block mt-0.5">
                     Pipeline: {p.pipeline}

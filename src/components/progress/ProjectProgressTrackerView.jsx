@@ -53,7 +53,7 @@ export default function ProjectProgressTrackerView({
       case "in_progress":
         return {
           bg: "bg-blue-50 text-blue-800 border-blue-200",
-          icon: <Clock className="w-3.5 h-3.5 text-blue-600 animate-spin" />,
+          icon: <Clock className="w-3.5 h-3.5 text-blue-600 " />,
           label: "In Progress"
         };
       case "delayed":

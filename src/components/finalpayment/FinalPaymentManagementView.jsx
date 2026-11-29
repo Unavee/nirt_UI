@@ -56,7 +56,7 @@ export default function FinalPaymentManagementView({
       case "partially_paid":
         return {
           bg: "bg-blue-50 text-blue-800 border-blue-200",
-          icon: <Clock className="w-3.5 h-3.5 text-blue-600 animate-spin" />,
+          icon: <Clock className="w-3.5 h-3.5 text-blue-600 " />,
           label: "PARTIALLY PAID"
         };
       default:
@@ -289,7 +289,7 @@ export default function FinalPaymentManagementView({
         </div>
 
         {/* Bank Virtual Account & RTGS Settlement Box */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 flex flex-col justify-between">
+        {/* <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 flex flex-col justify-between">
           <div>
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
               <Building2 className="w-4 h-4 text-blue-600" />
@@ -329,7 +329,7 @@ export default function FinalPaymentManagementView({
               <span>Generate NOC</span>
             </button>
           </div>
-        </div>
+        </div> */}
       </div>
     </div>
   );

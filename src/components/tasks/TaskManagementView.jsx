@@ -191,7 +191,7 @@ export default function TaskManagementView({
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <span className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
-              Project Tasks & Execution Roster
+              Project Tasks & Executions
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 font-mono">
               {filteredTasks.length} Tasks

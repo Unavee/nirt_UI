@@ -11,7 +11,10 @@ import {
   Search,
   Filter,
   ArrowRight,
-  FileText
+  FileText,
+  MapPin,
+  Calendar,
+  User
 } from "lucide-react";
 import { STORE_LIFECYCLE_STAGES } from "../../data/storeInventoryData";
 
@@ -79,6 +82,37 @@ export default function StoreManagementView({
             <span className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
               Salem Central Stores
             </span>
+          </div>
+        </div>
+
+        {/* Site Delivery & Dispatch Tracking Overview Card */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+              <Truck className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-900">Consignment Dispatch & Site Delivery</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  Delivered to Site
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                Vehicle: <strong>TN-30-AZ-4102</strong> • Driver: S. Palanivel (NIRT Logistics) • Challan: <strong>#DC-901</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-[11px] font-mono text-slate-600 bg-white px-3 py-2 rounded-lg border border-slate-200 shrink-0">
+            <div>
+              <span className="text-[9px] text-slate-400 block uppercase">Gate Pass</span>
+              <strong className="text-slate-900">GP-SLM-2026-0814</strong>
+            </div>
+            <div className="border-l border-slate-200 pl-3">
+              <span className="text-[9px] text-slate-400 block uppercase">Customer Stamp</span>
+              <span className="text-emerald-700 font-bold">Verified on Site</span>
+            </div>
           </div>
         </div>
 
@@ -220,8 +254,9 @@ export default function StoreManagementView({
                         <div className="text-[11px] text-slate-500 line-clamp-1" title={item.specification}>
                           {item.specification}
                         </div>
-                        <div className="text-[10px] text-blue-700 font-mono mt-1">
-                          📍 {item.warehouseBin}
+                        <div className="text-[10px] text-blue-700 font-mono mt-1 flex items-center">
+                          <MapPin className="w-2.5 h-2.5 mr-1 text-blue-600 shrink-0" />
+                          <span>Bin: {item.warehouseBin}</span>
                         </div>
                       </td>
 

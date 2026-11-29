@@ -40,12 +40,10 @@ export default function ManagementDashboardPage() {
   return (
     <div className="space-y-6 sm:space-y-8 pb-12 max-w-full">
       {/* Top Header Card */}
-      <div className="glass-surface rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 font-mono">
-              BFRD Section 26
-            </span>
+          
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200 font-mono">
               5-Pillar Executive
             </span>

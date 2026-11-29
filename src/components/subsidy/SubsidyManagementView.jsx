@@ -55,7 +55,7 @@ export default function SubsidyManagementView({
       case "application":
         return {
           bg: "bg-indigo-50 text-indigo-800 border-indigo-200",
-          icon: <Clock className="w-3.5 h-3.5 text-indigo-600 animate-spin" />,
+          icon: <Clock className="w-3.5 h-3.5 text-indigo-600 " />,
           label: status.replace("_", " ").toUpperCase()
         };
       default:
@@ -84,7 +84,7 @@ export default function SubsidyManagementView({
                 <span>{badge.label}</span>
               </span>
               <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">
-                ☀️ {subsidyData.schemeName}
+                {subsidyData.schemeName}
               </span>
             </div>
             <h1 className="text-xl font-bold text-slate-900">
@@ -150,7 +150,7 @@ export default function SubsidyManagementView({
                     {isPast ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                     ) : isCurrent ? (
-                      <Clock className="w-5 h-5 text-blue-600 animate-spin" />
+                      <Clock className="w-5 h-5 text-blue-600 " />
                     ) : (
                       <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center font-mono">
                         {st.step}

@@ -41,16 +41,9 @@ export default function MISReportsPage() {
   return (
     <div className="space-y-6 sm:space-y-8 pb-12 max-w-full">
       {/* Top Header Card */}
-      <div className="glass-surface rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className=" p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 font-mono">
-              BFRD Section 27
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
-              Statutory 22 MIS Reports
-            </span>
-          </div>
+
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-1.5">
             Management MIS Reports Hub
           </h1>

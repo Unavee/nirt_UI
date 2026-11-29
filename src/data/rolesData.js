@@ -36,7 +36,7 @@ export const ROLES_DEFINITIONS = [
         type: "donut",
         segments: [
           { label: "Residential PM Surya Ghar", value: 62, color: "#3b82f6" },
-          { label: "Commercial LT/HT", value: 28, color: "#8b5cf6" },
+          { label: "Commercial LT/HT", value: 28, color: "#6366f1" },
           { label: "Solar Water Pumps & Farms", value: 10, color: "#10b981" }
         ]
       },
@@ -138,7 +138,7 @@ export const ROLES_DEFINITIONS = [
           { label: "RCC Concrete Flat", value: 55, color: "#10b981" },
           { label: "Industrial Metal Shed", value: 25, color: "#3b82f6" },
           { label: "Farm Land / Ground", value: 10, color: "#06b6d4" },
-          { label: "Elevated Superstructure", value: 10, color: "#8b5cf6" }
+          { label: "Elevated Superstructure", value: 10, color: "#6366f1" }
         ]
       },
       supplyPhase: {
@@ -225,7 +225,7 @@ export const ROLES_DEFINITIONS = [
     pipelineScope: "2. Project Execution Pipeline (EPC)",
     ownedSteps: [14, 15],
     badgeColor: "bg-indigo-500/10 text-indigo-600 border-indigo-500/20",
-    avatarBg: "from-indigo-500 to-purple-600",
+    avatarBg: "from-indigo-500 to-blue-600",
     icon: "HardHat",
     canViewAudit: false,
     stats: [
@@ -251,7 +251,7 @@ export const ROLES_DEFINITIONS = [
         segments: [
           { label: "Below 2 Ohms (Optimal)", value: 60, color: "#10b981" },
           { label: "2 to 4 Ohms (Normal)", value: 35, color: "#3b82f6" },
-          { label: "4 to 5 Ohms (Acceptable)", value: 5, color: "#8b5cf6" },
+          { label: "4 to 5 Ohms (Acceptable)", value: 5, color: "#6366f1" },
           { label: "Above 5 Ohms (FAIL)", value: 0, color: "#ef4444" }
         ]
       },
@@ -278,8 +278,8 @@ export const ROLES_DEFINITIONS = [
     department: "Utility Approvals & Grid Synchronization",
     pipelineScope: "2. Project Execution Pipeline (DISCOM)",
     ownedSteps: [8, 9, 10, 17],
-    badgeColor: "bg-purple-500/10 text-purple-600 border-purple-500/20",
-    avatarBg: "from-purple-500 to-pink-600",
+    badgeColor: "bg-blue-500/10 text-blue-600 border-blue-500/20",
+    avatarBg: "from-blue-600 to-indigo-600",
     icon: "Building2",
     canViewAudit: false,
     stats: [
@@ -313,16 +313,16 @@ export const ROLES_DEFINITIONS = [
         title: "Bi-Directional Meter Readiness",
         type: "donut",
         segments: [
-          { label: "Single-Phase Net Meters", value: 60, count: 12, color: "#8b5cf6" },
+          { label: "Single-Phase Net Meters", value: 60, count: 12, color: "#6366f1" },
           { label: "Three-Phase Net Meters", value: 40, count: 8, color: "#06b6d4" }
         ]
       }
     },
     operationalActions: [
-      { id: "kyc_locker", title: "Step 08: KYC Document Locker", desc: "Verify consumer number, Aadhaar, EB card, tax receipt", step: "08" },
-      { id: "discom_filing", title: "Step 09: DISCOM Portal Filing", desc: "Submit Form 1 on TANGEDCO portal, log app ID & acknowledgment", step: "09" },
-      { id: "grid_feasibility", title: "Step 10: Technical Feasibility", desc: "Obtain sanction reference number and upload official sanction letter", step: "10" },
-      { id: "net_meter_sync", title: "Step 17: Net Metering Sync (JCR)", desc: "Witness meter sync, upload Joint Commissioning Report (Technical Closure)", step: "17" }
+      { id: "kyc_locker", title: "Stage 02: KYC Registration Dossier", desc: "Verify consumer number, Aadhaar, EB card, tax receipt", step: "08" },
+      { id: "discom_filing", title: "Stage 07: EB Application Submitted", desc: "Submit Form 1 on TANGEDCO portal, log EB Application # & submission date", step: "exec_eb_application_submitted" },
+      { id: "grid_feasibility", title: "Stage 08: EB Inspection Pending", desc: "Coordinate field inspection, verify inspector details & clearance", step: "exec_eb_inspection_pending" },
+      { id: "net_meter_sync", title: "Stage 09: System Activated (JCR)", desc: "Confirm bi-directional net meter, initial kWh reading & customer training", step: "exec_system_activated" }
     ]
   },
   {
@@ -349,7 +349,7 @@ export const ROLES_DEFINITIONS = [
         segments: [
           { label: "80% Upfront Advance", value: 78, color: "#10b981" },
           { label: "10% Assembly Balance", value: 12, color: "#3b82f6" },
-          { label: "10% Net-Meter Final", value: 10, color: "#8b5cf6" }
+          { label: "10% Net-Meter Final", value: 10, color: "#6366f1" }
         ]
       },
       paymentModes: {

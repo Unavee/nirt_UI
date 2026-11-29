@@ -16,8 +16,74 @@ import {
   FileCheck,
   AlertTriangle,
   Flame,
-  ArrowUpRight
+  ArrowUpRight,
+  PenTool,
+  RotateCcw,
+  Download,
+  Layers,
+  CreditCard,
+  Zap,
+  Landmark,
+  Building2,
+  ShieldCheck,
+  Database
 } from "lucide-react";
+import OrderClosingFormModal from "@/components/OrderClosingFormModal";
+import CommercialProposalModal from "@/components/CommercialProposalModal";
+
+// Sub-Pipeline 5-Step Customer KYC Document Gates
+const REGISTRATION_DOC_STEPS = [
+  {
+    id: "aadhaarDoc",
+    numField: "aadhaarNo",
+    title: "1. Aadhaar Card Copy",
+    shortLabel: "Aadhaar",
+    description: "Front & Back copy (UIDAI address proof for PM Surya Ghar portal)",
+    placeholder: "Enter 12-digit Aadhaar / Masked VID (e.g. 9812-4402-8819)",
+    icon: ShieldCheck,
+    accept: ".pdf,.png,.jpg,.jpeg"
+  },
+  {
+    id: "panDoc",
+    numField: "panNo",
+    title: "2. PAN Card Copy",
+    shortLabel: "PAN Card",
+    description: "Customer PAN copy (Mandatory for TANGEDCO & financial KYC)",
+    placeholder: "Enter 10-character PAN (e.g. ABCDE1234F)",
+    icon: CreditCard,
+    accept: ".pdf,.png,.jpg,.jpeg"
+  },
+  {
+    id: "ebCardDoc",
+    numField: "ebConsumerNo",
+    title: "3. TANGEDCO EB White Card / Latest Bill",
+    shortLabel: "EB Card",
+    description: "Electricity meter connection card matching customer name & service #",
+    placeholder: "Enter TANGEDCO Consumer # (e.g. 04-201-005-1842)",
+    icon: Zap,
+    accept: ".pdf,.png,.jpg,.jpeg"
+  },
+  {
+    id: "bankPassbookDoc",
+    numField: "bankAccountNo",
+    title: "4. Bank Passbook / Cancelled Cheque",
+    shortLabel: "Passbook",
+    description: "Bank account copy for Central PM Surya Ghar DBT Subsidy Credit",
+    placeholder: "Enter Bank A/C No. & IFSC (e.g. SBIN0001234 / 88910023)",
+    icon: Landmark,
+    accept: ".pdf,.png,.jpg,.jpeg"
+  },
+  {
+    id: "propertyProofDoc",
+    numField: "propertyTaxId",
+    title: "5. Property Title / Property Tax Receipt",
+    shortLabel: "Property",
+    description: "Latest local body property tax or patta proving rooftop ownership",
+    placeholder: "Enter Tax Assessment / Receipt # (e.g. TAX-SLM-2026-881)",
+    icon: Building2,
+    accept: ".pdf,.png,.jpg,.jpeg"
+  }
+];
 
 export function QuickActionSheet({
   isOpen,
@@ -34,8 +100,114 @@ export function QuickActionSheet({
   const [selectedFileName, setSelectedFileName] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isOrderFormOpen, setIsOrderFormOpen] = useState(false);
+  const [isCommercialProposalOpen, setIsCommercialProposalOpen] = useState(false);
   const fileInputRef = useRef(null);
   const modalRef = useRef(null);
+
+  // Auto-detect Commercial project vs Domestic
+  const isCommercialProject = Boolean(
+    project?.leadCategory === "Commercial" || 
+    project?.category === "Commercial" || 
+    parseFloat(project?.capacity || formData?.capacity || 0) >= 20 || 
+    formData?.orderCategory === "Commercial"
+  );
+
+  // Digital Signature Pad state for On-Site Order Closing
+  const stageCanvasRef = useRef(null);
+  const [isStageDrawing, setIsStageDrawing] = useState(false);
+  const [hasSignature, setHasSignature] = useState(false);
+  const [signatureDataUrl, setSignatureDataUrl] = useState(null);
+
+  // Customer Document Locker Sub-Pipeline State (Stage 2: Registration / Step 08)
+  const [docFiles, setDocFiles] = useState({});
+  const [docNumbers, setDocNumbers] = useState({});
+  const [docVersions, setDocVersions] = useState({});
+  const [isLongTermRetention, setIsLongTermRetention] = useState(
+    project?.leadCategory === "Commercial" || project?.category === "Commercial" || false
+  );
+
+  const handleDocFileUpload = (docId, file) => {
+    if (!file) return;
+    const isReplaced = Boolean(docFiles[docId]);
+    setDocVersions(prev => ({ ...prev, [docId]: (prev[docId] || 1) + (isReplaced ? 1 : 0) }));
+    setDocFiles(prev => ({ ...prev, [docId]: file }));
+    setFormData(prev => ({ ...prev, [docId]: file.name }));
+    if (errorMessage) setErrorMessage("");
+    if (isReplaced && addAuditEntry) {
+      addAuditEntry({
+        action: "DOCUMENT_REUPLOADED",
+        details: `Replaced ${docFiles[docId]?.name} with ${file.name} for ${docId}`,
+        timestamp: new Date().toISOString(),
+        actor: activeRole?.name || "Liaison Officer"
+      });
+    }
+  };
+
+  const handleDocNumberChange = (docNumField, value) => {
+    setDocNumbers(prev => ({ ...prev, [docNumField]: value }));
+    setFormData(prev => ({ ...prev, [docNumField]: value }));
+  };
+
+  const getStageCoordinates = (e) => {
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: clientX - rect.left,
+      y: clientY - rect.top
+    };
+  };
+
+  const startStageDrawing = (e) => {
+    e.preventDefault();
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const { x, y } = getStageCoordinates(e);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    setIsStageDrawing(true);
+  };
+
+  const drawStage = (e) => {
+    e.preventDefault();
+    if (!isStageDrawing) return;
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const { x, y } = getStageCoordinates(e);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    setHasSignature(true);
+  };
+
+  const stopStageDrawing = () => {
+    if (!isStageDrawing) return;
+    setIsStageDrawing(false);
+    const canvas = stageCanvasRef.current;
+    if (canvas) {
+      const url = canvas.toDataURL("image/png");
+      setSignatureDataUrl(url);
+      setFormData(prev => ({ ...prev, clientSignature: url }));
+    }
+  };
+
+  const clearStageSignature = () => {
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setHasSignature(false);
+    setSignatureDataUrl(null);
+    setFormData(prev => ({ ...prev, clientSignature: null }));
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -60,10 +232,45 @@ export function QuickActionSheet({
         if (project.valueNumeric) {
           initial.finalAgreedAmount = project.valueNumeric;
           initial.estimatedCost = project.valueNumeric;
-          initial.advanceAmountReceived = Math.round(project.valueNumeric * 0.8);
-          initial.partialPaymentReceived = Math.round(project.valueNumeric * 0.8);
+          initial.advanceAmountReceived = Math.round(project.valueNumeric * 0.5);
+          initial.partialPaymentReceived = Math.round(project.valueNumeric * 0.5);
           initial.pendingAmount = Math.round(project.valueNumeric * 0.1);
         }
+
+        // Pre-fill Execution Pipeline stage fields if present on project
+        if (project.ebApplicationNumber) initial.ebApplicationNumber = project.ebApplicationNumber;
+        if (project.submissionDate) initial.submissionDate = project.submissionDate;
+        if (project.requiredDocumentsUploaded) initial.requiredDocumentsUploaded = project.requiredDocumentsUploaded;
+        if (project.inspectionDate) initial.inspectionDate = project.inspectionDate;
+        if (project.inspectorDetails) initial.inspectorDetails = project.inspectorDetails;
+        if (project.pendingCorrections) initial.pendingCorrections = project.pendingCorrections;
+        if (project.netMeterInstalled) initial.netMeterInstalled = project.netMeterInstalled;
+        if (project.netMeterSerial) initial.netMeterSerial = project.netMeterSerial;
+        if (project.activationDate) initial.activationDate = project.activationDate;
+        if (project.initialGenerationReading) initial.initialGenerationReading = project.initialGenerationReading;
+        if (project.customerTrainingCompleted) initial.customerTrainingCompleted = project.customerTrainingCompleted;
+
+        // Pre-fill existing KYC document status if available from project
+        const initialDocs = {};
+        const initialNumbers = {
+          ebConsumerNo: project.consumerNumber || project.ebNumber || project.ebConsumerNo || "",
+          aadhaarNo: project.aadhaarNo || "",
+          panNo: project.panNo || "",
+          bankAccountNo: project.bankAccountNo || "",
+          propertyTaxId: project.propertyTaxId || ""
+        };
+        if (Array.isArray(project.documents)) {
+          project.documents.forEach(doc => {
+            const lower = (doc.name || "").toLowerCase();
+            if (lower.includes("aadhaar")) initialDocs.aadhaarDoc = { name: `${doc.name}.pdf`, preVerified: doc.status === "Verified" };
+            if (lower.includes("pan")) initialDocs.panDoc = { name: `${doc.name}.pdf`, preVerified: doc.status === "Verified" };
+            if (lower.includes("bill") || lower.includes("eb")) initialDocs.ebCardDoc = { name: `${doc.name}.pdf`, preVerified: doc.status === "Verified" };
+            if (lower.includes("tax") || lower.includes("property")) initialDocs.propertyProofDoc = { name: `${doc.name}.pdf`, preVerified: doc.status === "Verified" };
+            if (lower.includes("bank") || lower.includes("cheque") || lower.includes("passbook")) initialDocs.bankPassbookDoc = { name: `${doc.name}.pdf`, preVerified: doc.status === "Verified" };
+          });
+        }
+        setDocFiles(initialDocs);
+        setDocNumbers(initialNumbers);
       }
       setFormData(initial);
       setSelectedFileName("");
@@ -202,17 +409,31 @@ export function QuickActionSheet({
 
       case "03":
         return [
-          { id: "dimensions", label: "Tape Dims: Length × Width (Usable sq.ft)", type: "text", placeholder: "e.g. 30ft × 20ft (600 sq.ft)" },
-          { id: "shadowAzimuth", label: "Shadow Deductions & Mumty Height (sq.ft)", type: "text", placeholder: "e.g. 100 sq.ft shadow deduction, True South Orientation" },
-          { id: "supplyPhase", label: "Existing Electrical System & Phase", type: "select", options: [
+          { id: "nameInEbService", label: "Name in EB Service (As in TANGEDCO Card)", type: "text", placeholder: "e.g. K. Sengottaiyan (if different from customer)" },
+          { id: "ebNumber", label: "TANGEDCO EB Consumer Service #", type: "text", placeholder: "e.g. 04-201-005-1842" },
+          { id: "sanctionedLoad", label: "Sanctioned Load (kW)", type: "number", placeholder: "e.g. 5.0" },
+          { id: "supplyPhase", label: "Existing Electrical Phase", type: "select", options: [
             "Single-Phase LT (230V)",
             "Three-Phase LT (415V)",
             "High Tension HT (11kV / 22kV)"
           ]},
-          { id: "connectedLoad", label: "Sanctioned vs Connected Load (kW)", type: "text", placeholder: "e.g. Sanctioned: 5kW | Connected: 4.2kW" },
-          { id: "transformerDetails", label: "Distribution Transformer (DT) & Saturation (<70%)", type: "text", placeholder: "e.g. 250 kVA DT (42% loaded, Pass)" },
-          { id: "cableMeters", label: "DC & AC Cable Route Distance (Meters)", type: "number", placeholder: "e.g. DC: 28m | AC: 14m" },
-          { id: "earthResistance", label: "Chemical Earth Pit Soil Resistance (< 5Ω)", type: "text", placeholder: "e.g. 3.8 Ohms (Pass < 5Ω)" }
+          { id: "structureHeight", label: "Structure Specification", type: "select", options: [
+            "Normal Roof GI Structure (Front Leg 2' / Back Leg 4')",
+            "Walkable Elevated Superstructure (Front Leg 8' / Back Leg 10')",
+            "Industrial Metal Sheet (Trapezoidal Clamps)",
+            "Tiled Roof (Custom Hook Mounting)"
+          ]},
+          { id: "noOfFloors", label: "Number of Floors (Building Height)", type: "number", placeholder: "e.g. 2" },
+          { id: "dimensions", label: "Shadow-Free Area: Length × Width (sq.ft)", type: "text", placeholder: "e.g. 35ft × 20ft (700 sq.ft)" },
+          { id: "orderType", label: "Order Payment Mode", type: "select", options: [
+            "Self-Payment (Direct Bank Transfer)",
+            "Bank Solar Loan / EMI (Financed)"
+          ]},
+          { id: "dcrPreference", label: "Module Sourcing Compliance", type: "select", options: [
+            "DCR Approved (PM Surya Ghar Subsidy)",
+            "Non-DCR (Commercial / Non-Subsidy)"
+          ]},
+          { id: "suggestedSystemSize", label: "Recommended System Size (kW)", type: "number", placeholder: "e.g. 5.0" }
         ];
 
       case "04":
@@ -248,6 +469,7 @@ export function QuickActionSheet({
             "₹0.00 Commercial LT / HT Non-Subsidy"
           ]},
           { id: "terms", label: "Commercial Milestone Payment Terms", type: "select", options: [
+            "Flexible: 40% - 50% Negotiated Advance + 40% Material + 10% Net-Meter",
             "Standard 80% Advance + 10% On Install + 10% Net-Meter",
             "Commercial 70/20/10 with Custom Bank Guarantee",
             "Special Institutional Split Payment"
@@ -274,13 +496,20 @@ export function QuickActionSheet({
       // -------------------------------------------------------------
       case "07":
         return [
-          { id: "bankUtr", label: "Bank UTR / Transaction Reference #", type: "text", placeholder: "e.g. ICIC26110599182" },
-          { id: "amountPaid", label: "80% Upfront Advance Amount (₹)", type: "number", placeholder: "e.g. 384000" },
-          { id: "paymentDate", label: "Bank Credit Date", type: "date" },
+          { id: "bankUtr", label: "Bank UTR / Cheque Reference #", type: "text", placeholder: "e.g. ICIC26110599182 / CHQ-00291" },
+          { id: "amountPaid", label: "Negotiated Advance Amount (₹)", type: "number", placeholder: "e.g. 200000 (Flexible 40% - 80%)" },
+          { id: "advanceBracket", label: "Negotiated Advance Terms", type: "select", options: [
+            "50% Advance (Updated Company Policy Standard)",
+            "40% Advance Negotiated + Cheque Assurance",
+            "80% Upfront Full Advance",
+            "Custom Agreed Partial Advance"
+          ]},
+          { id: "paymentDate", label: "Bank Credit / Cheque Date", type: "date" },
           { id: "paymentMode", label: "Payment Clearance Mode", type: "select", options: [
             "Bank NEFT / RTGS",
             "Digital UPI / QR",
-            "Cheque Clearance"
+            "Account Payee Cheque Clearance",
+            "Advance Cheque in Safe Custody"
           ]}
         ];
 
@@ -365,11 +594,69 @@ export function QuickActionSheet({
           { id: "receiptNo", label: "Accounts Receipt Voucher #", type: "text", placeholder: "e.g. RCP-2026-1102" }
         ];
 
-      case "17":
+      case "exec_eb_application_submitted":
         return [
-          { id: "meterNumber", label: "Bi-Directional Net-Meter Serial #", type: "text", placeholder: "e.g. TNEB-MTR-88910" },
-          { id: "syncDate", label: "Grid Synchronization Date & Time", type: "datetime-local" },
-          { id: "importExportKwh", label: "Initial Meter Reading (Import / Export kWh)", type: "text", placeholder: "e.g. Import: 124.0 / Export: 0.0" }
+          { id: "ebApplicationNumber", label: "EB Application Number", type: "text", placeholder: "e.g. TNEB-NM-2026-4410", required: true },
+          { id: "submissionDate", label: "Submission Date", type: "date", required: true },
+          {
+            id: "requiredDocumentsUploaded",
+            label: "Required Documents Uploaded",
+            type: "select",
+            required: true,
+            options: [
+              "All Required Documents Uploaded (Form 1, Test Reports, SLD)",
+              "Sanction Letter Awaiting Acknowledgment Slip",
+              "Discrepancy Clarification Resubmitted"
+            ]
+          }
+        ];
+
+      case "exec_eb_inspection_pending":
+        return [
+          { id: "inspectionDate", label: "Inspection Date", type: "date", required: true },
+          { id: "inspectorDetails", label: "Inspector Details", type: "text", placeholder: "e.g. Er. K. Srinivasan, AE / O&M Salem West", required: true },
+          {
+            id: "pendingCorrections",
+            label: "Pending Corrections",
+            type: "select",
+            required: true,
+            options: [
+              "None (Inspection Cleared)",
+              "Signage / Caution Tag Rectification Required",
+              "Earth Pit Resistance (<5 Ω) Rectification Required",
+              "ACDB / DCDB Earthing Lug Fix Required",
+              "Other Minor Correction (See Notes)"
+            ]
+          }
+        ];
+
+      case "17":
+      case "exec_system_activated":
+        return [
+          {
+            id: "netMeterInstalled",
+            label: "Net Meter Installed",
+            type: "select",
+            required: true,
+            options: [
+              "Yes - Bi-directional Meter Installed & Sealed",
+              "Meter Dropped Awaiting Final Sync",
+              "Pending Meter Installation"
+            ]
+          },
+          { id: "activationDate", label: "Activation Date", type: "date", required: true },
+          { id: "initialGenerationReading", label: "Initial Generation Reading (kWh)", type: "number", placeholder: "e.g. 14.5", required: true },
+          {
+            id: "customerTrainingCompleted",
+            label: "Customer Training Completed",
+            type: "select",
+            required: true,
+            options: [
+              "Yes - Customer Trained on Inverter LCD & Mobile App",
+              "Training Session Scheduled",
+              "Customer Training Video Handed Over"
+            ]
+          }
         ];
 
       // -------------------------------------------------------------
@@ -429,7 +716,10 @@ export function QuickActionSheet({
       case "14": return "4 Erection Milestone Photos: Structure Legs, Purlins, Modules, Waterproofing";
       case "15": return "Inverter LCD Display Photo & Chemical Earth Pit Test Report";
       case "16": return "Bank Credit Advice / Slip (10% Installation Milestone)";
-      case "17": return "DISCOM Commissioning Report (JCR) Signed by TANGEDCO AE";
+      case "exec_eb_application_submitted": return "EB Online Application Acknowledgment PDF";
+      case "exec_eb_inspection_pending": return "Official EB Inspection Report / Defect Clearance Slip";
+      case "17":
+      case "exec_system_activated": return "Joint Commissioning Report (JCR) + Net Meter Photo";
       case "18": return "Final Commercial Tax Invoice & Zero Balance Voucher";
       case "19": return "Combined JCR Report + Installed Bi-Directional Net-Meter Photo";
       case "20": return "Customer Bank Passbook / DBT Credit Statement Proof";
@@ -493,7 +783,14 @@ export function QuickActionSheet({
   }
 
   const currentAction = selectedAction || activeRole.operationalActions?.[0];
-  const currentStep = stage?.formStep || currentAction?.step;
+  const currentStep = stage?.formStep || stage?.id || currentAction?.step;
+  const isSiteVisitStage = stage
+    ? (stage.id === "sales_site_visit_completed")
+    : (currentStep === 3 || currentStep === "03" || currentStep === "3");
+  const isRegistrationStage = stage
+    ? (stage.id === "exec_registration" || stage.id === "step_08")
+    : (currentStep === "08" || currentStep === 8 || currentStep === "8");
+  const uploadedDocsCount = REGISTRATION_DOC_STEPS.filter(doc => Boolean(docFiles[doc.id])).length;
   const fields = stage?.formFields || getRequiredFields(currentStep);
   const uploadRequirement = stage
     ? stage.upload || "None (stage has no document requirement)"
@@ -526,7 +823,13 @@ export function QuickActionSheet({
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!isConfirmOnly) {
+    if (isRegistrationStage) {
+      if (uploadedDocsCount < 5) {
+        const missing = REGISTRATION_DOC_STEPS.filter(d => !docFiles[d.id]).map(m => m.shortLabel);
+        setErrorMessage(`Registration Sub-Pipeline Incomplete: Please upload all 5 customer documents (${missing.join(", ")}).`);
+        return;
+      }
+    } else if (!isConfirmOnly) {
       // Validate visible fields. Fields marked optional are deliberately skipped.
       for (const rf of fields) {
         if (rf.optional) continue;
@@ -545,7 +848,7 @@ export function QuickActionSheet({
       }
     }
 
-    if (isUploadRequired && !selectedFileName) {
+    if (isUploadRequired && !selectedFileName && !isRegistrationStage) {
       setErrorMessage(`This stage gate requires a document: ${uploadRequirement}`);
       return;
     }
@@ -556,6 +859,11 @@ export function QuickActionSheet({
       ? `${stage.pipelineTitle || "Pipeline"} • ${stage.title}`
       : `Step ${currentStep}: ${currentAction?.title}`;
     let newValue = String(formData[fields[0]?.id] || "Submitted");
+
+    if (isRegistrationStage) {
+      outcomeReason = `KYC Dossier Verified: 5/5 Documents Uploaded (Aadhaar, PAN, EB Card, Passbook, Property Proof) • Verified by ${activeRole.title.split("/")[0].trim()}`;
+      newValue = "5/5 Customer KYC Documents Approved";
+    }
 
     if (isCatDSelected) {
       outcomeReason = `Lead Dropped: ${formData.dropReason} • ${formData.dropRemarks || "Unqualified"}`;
@@ -623,95 +931,72 @@ export function QuickActionSheet({
         className="relative w-full sm:max-w-xl max-h-[88vh] bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col z-10 animate-in zoom-in-95 duration-150"
       >
         
-        {/* Modal Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/80">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isCatDSelected ? "bg-rose-500 animate-pulse" : "bg-blue-600"}`} />
-            <div className="min-w-0">
-              <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
-                <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">
-                  {stage ? `${stage.pipelineCode || "P"} · Stage ${stage.number}` : `Step ${currentStep}`}
-                </span>
-                {stage && (
-                  <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white text-slate-600 border border-slate-200">
-                    {stage.checklist?.length || 0} checklist item{(stage.checklist?.length || 0) === 1 ? "" : "s"}
-                  </span>
-                )}
-                <h3 id="quick-action-title" className="text-base font-bold text-slate-900 tracking-tight truncate">
+        {/* Modal Header: Title First + Subtitle + 1-Line Description */}
+        <div className="shrink-0 px-5 sm:px-6 py-3.5 border-b border-slate-200/80 bg-slate-50/70">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${isCatDSelected ? "bg-rose-500 animate-pulse" : "bg-blue-600"}`} />
+                <h3 id="quick-action-title" className="text-base font-bold text-slate-900 tracking-tight">
                   {stage?.title || currentAction?.title}
                 </h3>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
-                Owner: <span className="font-semibold text-slate-800">{stage?.responsibleRole || activeRole.title.split("/")[0]}</span>
-                {stage?.slaDays > 0 && <span className="text-slate-400"> · SLA {stage.slaDays}d</span>}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close stage dialog"
-            className="apple-button p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
-          <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
-
-          {stage && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-[11px] text-slate-600 leading-relaxed">{stage.description}</p>
-                {stage.isHardGate && (
-                  <span className="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                {stage?.isHardGate && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide">
                     HARD GATE
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {(stage.checklist || []).map((stepNumber) => (
-                  <span
-                    key={stepNumber}
-                    className="text-[11px] font-mono font-semibold px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200"
-                    title={stage.checklistTitles?.[stepNumber] || `Checklist step ${stepNumber}`}
-                  >
-                    Step {String(stepNumber).padStart(2, "0")}
-                  </span>
-                ))}
-                {(!stage.checklist || stage.checklist.length === 0) && (
-                  <span className="text-[11px] text-slate-400">No checklist steps attached</span>
+              <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                <span>{stage ? `Stage ${stage.number} of ${stage.stageTotal || 10}` : `Step ${currentStep}`}</span>
+                <span className="text-slate-300">•</span>
+                <span>Owner: <strong className="font-semibold text-slate-700">{stage?.responsibleRole || activeRole.title.split("/")[0]}</strong></span>
+                {stage?.slaDays > 0 && (
+                  <>
+                    <span className="text-slate-300">•</span>
+                    <span>SLA {stage.slaDays}d</span>
+                  </>
                 )}
-              </div>
+              </p>
+              {stage?.description && (
+                <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                  {stage.description}
+                </p>
+              )}
             </div>
-          )}
-          
-          {/* Progressive Next Step Preview Banner */}
-          <div className={`p-3.5 rounded-2xl border text-xs flex items-start space-x-2.5 ${
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close stage dialog"
+              className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200/60 shrink-0 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
+          <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-3.5">
+
+          {/* Slim Single-Line Next Stage Strip */}
+          <div className={`px-3 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${
             isCatDSelected 
               ? "bg-rose-50 border-rose-200 text-rose-900" 
-              : "bg-blue-50/70 border-blue-100 text-blue-900"
+              : "bg-blue-50/70 border-blue-200/80 text-blue-900"
           }`}>
-            {isCatDSelected ? (
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-            ) : (
-              <ArrowUpRight className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-            )}
-            <div>
-              <div className="flex items-center space-x-1.5 mb-0.5">
-                <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
-                  isCatDSelected ? "bg-rose-200 text-rose-900" : "bg-blue-200/70 text-blue-900"
-                }`}>
-                  {milestone.badge}
-                </span>
-                <strong className="font-bold">{milestone.nextTitle}</strong>
-              </div>
-              <p className="text-[11px] leading-relaxed opacity-90">
-                {milestone.nextDesc}
-              </p>
+            <div className="flex items-center gap-1.5 min-w-0">
+              {isCatDSelected ? (
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+              ) : (
+                <ArrowRight className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              )}
+              <span className="text-xs truncate">
+                <span className="font-semibold text-slate-600">Next:</span> <strong className="font-bold text-slate-900">{stage?.nextStageTitle || milestone.nextTitle}</strong>
+              </span>
             </div>
+            <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white/80 border border-slate-200 text-slate-700 shrink-0">
+              {milestone.badge}
+            </span>
           </div>
 
           {errorMessage && (
@@ -736,85 +1021,319 @@ export function QuickActionSheet({
                 <p className="text-xs font-medium text-slate-800 mt-1">{stage?.gateRule}</p>
               </div>
             </div>
-          ) : (
-          <div className="space-y-3.5">
-            {fields.map((field) => {
-              // Hide dropReason and dropRemarks if user didn't select Cat D in Step 02
-              if (currentStep === "02" && (field.id === "dropReason" || field.id === "dropRemarks") && !isCatDSelected) {
-                return null;
-              }
-
-              // Hide customLeadSource in Step 01 unless "Custom / Other Source" is selected
-              if (field.id === "customLeadSource" && formData.leadSource !== "Custom / Other Source") {
-                return null;
-              }
-
-              return (
-                <div key={field.id} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-semibold text-slate-700">
-                      {field.label}
-                      {!field.optional && <span className="text-rose-500 ml-0.5">*</span>}
-                    </label>
-                    {field.optional && (
-                      <span className="text-[10px] text-slate-400 font-medium">Optional</span>
-                    )}
-                    {field.id === "discount" && formData.discount > 5 && (
-                      <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
-                        Requires MD Approval (&gt;5%)
-                      </span>
-                    )}
+          ) : isRegistrationStage ? (
+            <div className="space-y-4">
+              {/* Clean Light KYC Progress Banner + Retention Toggle */}
+              <div className="p-3 rounded-lg bg-slate-50/90 border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center space-x-2 min-w-0">
+                    <Layers className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span className="font-bold text-slate-800 truncate">Customer KYC & Registration (5 Documents)</span>
                   </div>
+                  <span className="font-mono font-bold text-[11px] text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md shrink-0">
+                    {uploadedDocsCount} / 5 Ready ({Math.round((uploadedDocsCount / 5) * 100)}%)
+                  </span>
+                </div>
 
-                  {field.type === "select" ? (
-                    <select
-                      value={formData[field.id] || ""}
-                      onChange={(e) => handleInputChange(field.id, e.target.value)}
-                      className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all"
-                    >
-                      <option value="">Select option...</option>
-                      {field.options.map((opt) => (
-                        <option key={opt} value={opt}>{opt}</option>
-                      ))}
-                    </select>
-                  ) : field.type === "textarea" ? (
-                    <textarea
-                      rows={3}
-                      placeholder={field.placeholder}
-                      value={formData[field.id] || ""}
-                      onChange={(e) => handleInputChange(field.id, e.target.value)}
-                      className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all placeholder:text-slate-400 resize-none"
-                    />
-                  ) : field.type === "checkbox" ? (
-                    <label className="flex items-start space-x-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/50 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={!!formData[field.id]}
-                        onChange={(e) => handleInputChange(field.id, e.target.checked)}
-                        className="mt-0.5 w-4 h-4 rounded text-slate-900 focus:ring-slate-900"
-                      />
-                      <span className="text-xs text-slate-700 font-medium leading-tight">
-                        {field.labelExtra}
-                      </span>
-                    </label>
-                  ) : (
+                {/* Thin Progress Track */}
+                <div className="h-1.5 w-full bg-slate-200/90 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                    style={{ width: `${(uploadedDocsCount / 5) * 100}%` }}
+                  />
+                </div>
+
+                {/* Compact Long-Term Retention Bar */}
+                <div className="flex items-center justify-between pt-0.5 text-[11px] text-slate-500">
+                  <span className="truncate">Commercial Long-Term Storage (Default 40-day lifecycle)</span>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
                     <input
-                      type={field.type}
-                      placeholder={field.placeholder}
-                      value={formData[field.id] || ""}
-                      onChange={(e) => handleInputChange(field.id, e.target.value)}
-                      className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-all placeholder:text-slate-400"
+                      type="checkbox"
+                      checked={isLongTermRetention}
+                      onChange={(e) => setIsLongTermRetention(e.target.checked)}
+                      className="sr-only peer"
                     />
+                    <div className="w-7 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600" />
+                  </label>
+                </div>
+              </div>
+
+              {/* The 5 Individual Document Intake Cards */}
+              <div className="space-y-3">
+                {REGISTRATION_DOC_STEPS.map((doc) => {
+                  const hasFile = Boolean(docFiles[doc.id]);
+                  const versionNum = docVersions[doc.id] || 1;
+                  return (
+                    <div 
+                      key={doc.id}
+                      className={`p-3.5 rounded-xl border transition-all ${
+                        hasFile 
+                          ? "bg-emerald-50/20 border-emerald-300/80 shadow-2xs" 
+                          : "bg-white border-slate-200/90 hover:border-slate-300 shadow-2xs"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center space-x-2.5">
+                          <div className={`p-2 rounded-lg shrink-0 ${
+                            hasFile ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"
+                          }`}>
+                            <doc.icon className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                              <span>{doc.title}</span>
+                              <span className="text-[10px] text-rose-500 font-bold">*</span>
+                            </h4>
+                            <p className="text-[11px] text-slate-500">{doc.description}</p>
+                          </div>
+                        </div>
+
+                        {/* Status Badge */}
+                        {hasFile ? (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/80 border border-emerald-200 px-2 py-0.5 rounded-md flex items-center gap-1 font-mono">
+                              <Check className="w-3 h-3" />
+                              <span>Uploaded ✓</span>
+                            </span>
+                            {versionNum > 1 && (
+                              <span className="text-[9px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded font-mono">
+                                v{versionNum} (Audit Logged)
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md font-mono shrink-0">
+                            Pending
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Number Input & Upload Button */}
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-2.5">
+                        <input
+                          type="text"
+                          placeholder={doc.placeholder}
+                          value={docNumbers[doc.numField] || formData[doc.numField] || ""}
+                          onChange={(e) => handleDocNumberChange(doc.numField, e.target.value)}
+                          className="w-full sm:flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-slate-900 font-mono"
+                        />
+                        <label className="w-full sm:w-auto px-3.5 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 hover:text-slate-900 cursor-pointer flex items-center justify-center gap-1.5 transition-colors shadow-2xs shrink-0">
+                          <Upload className="w-3.5 h-3.5 text-slate-500" />
+                          <span>{hasFile ? "Change / Re-upload" : "Upload File"}</span>
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept={doc.accept}
+                            onChange={(e) => handleDocFileUpload(doc.id, e.target.files?.[0])}
+                          />
+                        </label>
+                      </div>
+
+                      {hasFile && (
+                        <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono text-emerald-800">
+                          <span className="truncate">Attached: {docFiles[doc.id]?.name || "Customer_Document.pdf"}</span>
+                          <span className="text-[9px] text-emerald-600 font-bold shrink-0">
+                            {isLongTermRetention ? "Permanent Storage" : "Standard Dossier Ready"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+          (() => {
+            const visibleFields = fields.filter((field) => {
+              if (currentStep === "02" && (field.id === "dropReason" || field.id === "dropRemarks") && !isCatDSelected) return false;
+              if (field.id === "customLeadSource" && formData.leadSource !== "Custom / Other Source") return false;
+              return true;
+            });
+
+            const getSectionTitle = (fieldId) => {
+              if (stage?.id === "sales_site_visit_completed") {
+                if (fieldId === "nameInEbService") return "1. EB & Connection Details";
+                if (fieldId === "orderType") return "2. Roof & Mounting Specs";
+                if (fieldId === "dcrPreference") return "3. Sizing & Commercial Compliance";
+              }
+              return null;
+            };
+
+            const resolveFieldMeta = (field) => {
+              let label = field.label;
+              let placeholder = field.placeholder;
+
+              if (field.id === "bankUtr") {
+                const mode = formData.paymentMode || "";
+                if (mode.includes("Cash")) {
+                  label = "Cash Receipt Voucher / Receipt #";
+                  placeholder = "e.g. CASH-RCPT-2026-081";
+                } else if (mode.includes("Cheque")) {
+                  label = "Cheque Number & Issuing Bank";
+                  placeholder = "e.g. CHQ-449102 (HDFC Bank, Salem)";
+                } else if (mode.includes("UPI")) {
+                  label = "UPI Transaction ID / Ref #";
+                  placeholder = "e.g. UPI-40291882190";
+                } else if (mode.includes("NEFT") || mode.includes("RTGS")) {
+                  label = "Bank UTR Reference Number";
+                  placeholder = "e.g. UTR-ICIC26110599182";
+                } else if (mode.includes("Demand Draft")) {
+                  label = "Demand Draft (DD) # & Issuing Bank";
+                  placeholder = "e.g. DD-889102 (SBI Main Branch)";
+                }
+              }
+
+              if (field.id === "paymentDate") {
+                const mode = formData.paymentMode || "";
+                if (mode.includes("Cash")) {
+                  label = "Cash Receipt Date";
+                } else if (mode.includes("Cheque")) {
+                  label = "Cheque Date";
+                } else if (mode.includes("Demand Draft")) {
+                  label = "DD Date";
+                }
+              }
+
+              return { label, placeholder };
+            };
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {visibleFields.map((field, idx) => {
+                  const sectionTitle = getSectionTitle(field.id);
+                  const meta = resolveFieldMeta(field);
+                  const isOddLast = (idx === visibleFields.length - 1) && (visibleFields.length % 2 !== 0);
+                  const isFullWidth = field.type === "textarea" || 
+                                      isOddLast ||
+                                      field.id === "nameInEbService" || 
+                                      field.id === "customerName" || 
+                                      field.id === "address" || 
+                                      field.id === "siteAddress" ||
+                                      field.id === "googleLocation" ||
+                                      field.id === "suggestedSystemSize" ||
+                                      field.id === "discussionNotes" ||
+                                      field.id === "dropRemarks" ||
+                                      field.id === "customerConcerns";
+
+                  return (
+                    <React.Fragment key={field.id}>
+                      {sectionTitle && (
+                        <div className="sm:col-span-2 pt-2.5 pb-1 border-t border-slate-200/80 first:border-0 first:pt-0">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 font-mono">
+                            {sectionTitle}
+                          </span>
+                        </div>
+                      )}
+                      <div className={`space-y-1 ${isFullWidth ? "sm:col-span-2" : "sm:col-span-1"}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-slate-700">
+                            {meta.label}
+                            {!field.optional && <span className="text-rose-500 ml-0.5">*</span>}
+                          </label>
+                          {field.optional && (
+                            <span className="text-[10px] text-slate-400 font-medium">Optional</span>
+                          )}
+                          {field.id === "discount" && formData.discount > 5 && (
+                            <span className="text-[10px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
+                              Requires MD Approval (&gt;5%)
+                            </span>
+                          )}
+                        </div>
+
+                        {field.type === "select" ? (
+                          <select
+                            value={formData[field.id] || ""}
+                            onChange={(e) => handleInputChange(field.id, e.target.value)}
+                            className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900 transition-all"
+                          >
+                            <option value="">Select option...</option>
+                            {field.options?.map((opt) => (
+                              <option key={opt} value={opt}>{opt}</option>
+                            ))}
+                          </select>
+                        ) : field.type === "textarea" ? (
+                          <textarea
+                            rows={3}
+                            placeholder={meta.placeholder}
+                            value={formData[field.id] || ""}
+                            onChange={(e) => handleInputChange(field.id, e.target.value)}
+                            className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900 transition-all placeholder:text-slate-400 resize-none"
+                          />
+                        ) : field.type === "checkbox" ? (
+                          <label className="flex items-start space-x-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={!!formData[field.id]}
+                              onChange={(e) => handleInputChange(field.id, e.target.checked)}
+                              className="mt-0.5 w-4 h-4 rounded text-slate-900 focus:ring-slate-900"
+                            />
+                            <span className="text-xs text-slate-700 font-medium leading-tight">
+                              {field.labelExtra}
+                            </span>
+                          </label>
+                        ) : (
+                          <input
+                            type={field.type}
+                            placeholder={meta.placeholder}
+                            value={formData[field.id] || ""}
+                            onChange={(e) => handleInputChange(field.id, e.target.value)}
+                            className="w-full text-xs sm:text-sm px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 focus:border-slate-900 transition-all placeholder:text-slate-400"
+                          />
+                        )}
+                      </div>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            );
+          })()
+          )}
+
+          {/* Client Digital Signature Pad for Site Visit */}
+          {isSiteVisitStage && (
+            <div className="mt-3 p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <PenTool className="w-4 h-4 text-blue-600" />
+                  <label className="text-xs font-bold text-slate-900">
+                    Client Digital Signature Pad (On-Site Order Closing)
+                  </label>
+                  {hasSignature && (
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-mono">
+                      Signed ✓
+                    </span>
                   )}
                 </div>
-              );
-            })}
-          </div>
+                <button
+                  type="button"
+                  onClick={clearStageSignature}
+                  className="text-xs font-medium text-slate-500 hover:text-rose-600 flex items-center gap-1 transition-colors px-2 py-1 rounded hover:bg-slate-200/60"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Clear</span>
+                </button>
+              </div>
+              <div className="w-full border-2 border-dashed border-slate-300 rounded-lg bg-white overflow-hidden shadow-2xs">
+                <canvas
+                  ref={stageCanvasRef}
+                  width={500}
+                  height={80}
+                  onMouseDown={startStageDrawing}
+                  onMouseMove={drawStage}
+                  onMouseUp={stopStageDrawing}
+                  onMouseLeave={stopStageDrawing}
+                  onTouchStart={startStageDrawing}
+                  onTouchMove={drawStage}
+                  onTouchEnd={stopStageDrawing}
+                  className="cursor-crosshair touch-none w-full h-[80px] bg-white"
+                />
+              </div>
+            </div>
           )}
 
           {/* Interactive File Upload Area */}
-          {!isNoUploadRequired && (
-          <div className="mt-4">
+          {!isNoUploadRequired && !isRegistrationStage && (
+          <div className="mt-3">
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <label className="text-xs font-semibold text-slate-700">
                 Stage evidence {isUploadRequired && <span className="text-rose-500">*</span>}
@@ -835,7 +1354,7 @@ export function QuickActionSheet({
             />
             <div 
               onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-2xl p-4 text-center transition-all cursor-pointer ${
+              className={`border-2 border-dashed rounded-lg p-3 text-center transition-all cursor-pointer ${
                 selectedFileName
                   ? "border-emerald-300 bg-emerald-50/40"
                   : "border-slate-200 bg-slate-50/50 hover:bg-slate-100/50 hover:border-slate-300"
@@ -843,13 +1362,13 @@ export function QuickActionSheet({
             >
               {selectedFileName ? (
                 <div className="flex items-center justify-center space-x-2 text-emerald-700">
-                  <FileCheck className="w-5 h-5 text-emerald-600" />
+                  <FileCheck className="w-4 h-4 text-emerald-600" />
                   <span className="text-xs font-bold truncate max-w-xs">{selectedFileName}</span>
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-mono">Ready ✓</span>
                 </div>
               ) : (
                 <>
-                  <Upload className="w-6 h-6 text-slate-400 mx-auto mb-1.5" />
+                  <Upload className="w-5 h-5 text-slate-400 mx-auto mb-1" />
                   <span className="text-xs font-semibold text-slate-700 block">
                     {uploadRequirement}
                   </span>
@@ -863,33 +1382,93 @@ export function QuickActionSheet({
           )}
         </div>
 
-        {/* Pinned Submit Action Footer */}
-        <div className="shrink-0 p-4 border-t border-slate-100 bg-slate-50/90 flex items-center justify-end">
+        {/* Pinned Submit Action Footer with Guaranteed 1-Row Layout */}
+        <div className="shrink-0 px-5 py-3 border-t border-slate-200/80 bg-slate-50/90 flex items-center justify-between gap-2.5 flex-nowrap">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+            {isRegistrationStage && (
+              <span className={`px-2 py-1 rounded-md border text-[11px] font-mono font-bold flex items-center gap-1 ${
+                uploadedDocsCount === 5 
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200" 
+                  : "bg-white text-slate-700 border-slate-200"
+              }`}>
+                <Layers className="w-3 h-3 text-blue-600" />
+                <span>{uploadedDocsCount}/5</span>
+              </span>
+            )}
+            {isSiteVisitStage && (
+              <>
+                <button
+                  type="button"
+                  title={isCommercialProject ? "Preview Proposal & DPR" : "Preview Order Closing Form"}
+                  onClick={() => isCommercialProject ? setIsCommercialProposalOpen(true) : setIsOrderFormOpen(true)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors flex items-center gap-1 shadow-2xs"
+                >
+                  <FileText className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="hidden sm:inline">{isCommercialProject ? "Proposal" : "Contract"}</span>
+                </button>
+                <button
+                  type="button"
+                  title="Download Signed PDF"
+                  onClick={() => isCommercialProject ? setIsCommercialProposalOpen(true) : setIsOrderFormOpen(true)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-colors flex items-center gap-1 shadow-2xs"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-700" />
+                  <span className="hidden sm:inline">PDF</span>
+                </button>
+              </>
+            )}
+          </div>
+
           <button
             type="submit"
             disabled={submitted}
-            className={`apple-button w-full sm:w-auto min-w-[220px] py-3 px-6 rounded-2xl text-sm font-semibold text-white shadow-md flex items-center justify-center space-x-2 transition-all ${
+            className={`apple-button shrink-0 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-white shadow-xs hover:shadow-sm flex items-center justify-center gap-1.5 transition-all truncate ${
               submitted 
-                ? "bg-emerald-600 shadow-emerald-600/20" 
+                ? "bg-emerald-600" 
                 : isCatDSelected
-                ? "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
-                : "bg-slate-900 hover:bg-black shadow-slate-900/20"
+                ? "bg-rose-600 hover:bg-rose-700"
+                : "bg-slate-900 hover:bg-slate-800"
             }`}
           >
             {submitted ? (
               <>
-                <Check className="w-4 h-4" />
-                <span>{isCatDSelected ? "Lead Formally Dropped & Closed" : "Milestone Signed & Logged"}</span>
+                <Check className="w-4 h-4 shrink-0" />
+                <span>{isCatDSelected ? "Lead Closed" : "Milestone Logged"}</span>
               </>
             ) : (
               <>
-                <span>{milestone.buttonText}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span className="truncate">{milestone.buttonText}</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </>
             )}
           </button>
         </div>
       </form>
+
+      {/* V1.26 Order Closing Form Modal (Domestic) */}
+      {isOrderFormOpen && (
+        <OrderClosingFormModal
+          isOpen={isOrderFormOpen}
+          onClose={() => setIsOrderFormOpen(false)}
+          data={{ ...project, ...formData, clientSignature: signatureDataUrl || formData.clientSignature }}
+        />
+      )}
+
+      {/* Commercial Proposal & DPR Report Modal (Commercial 20kW - 100kW) */}
+      {isCommercialProposalOpen && (
+        <CommercialProposalModal
+          isOpen={isCommercialProposalOpen}
+          onClose={() => setIsCommercialProposalOpen(false)}
+          data={{ ...project, ...formData, clientSignature: signatureDataUrl || formData.clientSignature }}
+        />
+      )}
 
       </div>
     </div>,

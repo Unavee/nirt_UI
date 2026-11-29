@@ -339,7 +339,7 @@ export default function LoginPage() {
                 >
                   {isLoading ? (
                     <>
-                      <Fingerprint className="w-4 h-4 animate-spin text-blue-400" />
+                      <Fingerprint className="w-4 h-4  text-blue-400" />
                       <span>Authorizing Session...</span>
                     </>
                   ) : (

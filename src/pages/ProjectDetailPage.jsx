@@ -66,6 +66,7 @@ import PaymentReceiptModal from "@/components/payments/PaymentReceiptModal";
 import { DOCUMENT_CATEGORIES, INITIAL_PROJECT_DOCUMENTS } from "@/data/projectDocumentsData";
 import DocumentVersionModal from "@/components/documents/DocumentVersionModal";
 import DocumentUploadModal from "@/components/documents/DocumentUploadModal";
+import Portal from "@/components/Portal";
 import { useRole } from "@/context/RoleContext";
 import { ROLE_WORKSPACES } from "@/data/roleWorkspaceConfig";
 
@@ -299,6 +300,21 @@ export default function ProjectDetailPage() {
     setCommHistoryLogs(prev => [newLog, ...prev]);
   };
 
+  const handleToggleLogStatus = (logId) => {
+    setCommHistoryLogs(prev =>
+      prev.map(log => {
+        if (log.id === logId) {
+          const nextStatus = log.status === "Action Pending" ? "Completed" : "Action Pending";
+          return {
+            ...log,
+            status: nextStatus
+          };
+        }
+        return log;
+      })
+    );
+  };
+
   const handleSaveTask = (newTask) => {
     setProjectTasksList(prev => [newTask, ...prev]);
   };
@@ -333,8 +349,8 @@ export default function ProjectDetailPage() {
 
   const totalReceived = payments.reduce((acc, curr) => acc + (curr.paymentStatus !== "Bounced" ? curr.amount : 0), 0);
   const calculatedBalance = Math.max(0, project.totalValue - totalReceived);
-  const advance80PercentRequired = Math.round(project.totalValue * 0.8);
-  const is80PercentCleared = totalReceived >= advance80PercentRequired;
+  const min20AdvanceRequired = Math.round(project.totalValue * 0.2);
+  const isMin20Cleared = totalReceived >= min20AdvanceRequired;
 
   const [projectDocs, setProjectDocs] = useState(
     INITIAL_PROJECT_DOCUMENTS.filter(d => d.projectId === project.id).length > 0
@@ -391,11 +407,11 @@ export default function ProjectDetailPage() {
     projectId: project.id,
     customerId: project.customerCode || "CUST-SLM-0089",
     registrationDate: project.createdDate || "2026-10-12",
-    confirmedCapacity: `${project.capacityKw || 5.4} kWp`,
-    projectValue: project.totalValue || 275396,
-    customerPayable: project.balanceDue || 197396,
+    confirmedCapacity: `${project.capacityKw || 3.3} kW Peak`,
+    projectValue: project.totalValue || 215000,
+    customerPayable: project.balanceDue || 65000,
     salesperson: project.salesRep || "Rajkumar S",
-    projectManager: project.assignedEngineer || "S. Karthik (PMO)",
+    projectManager: project.assignedEngineer || "M. Saravanan (EPC Lead)",
     expectedCompletionDate: "12 Nov 2026 (30 Days SLA)"
   });
   const [showPrintModal, setShowPrintModal] = useState(false);
@@ -427,7 +443,7 @@ export default function ProjectDetailPage() {
       date: "19 Oct 2026, 17:45 IST",
       staff: "A. Lakshmi (Accounts Officer)",
       type: "Payment Confirmation Receipt",
-      summary: "Official NIRT receipt #REC-SLM-041 for 80% advance payment (₹1,50,000) sent to sengottaiyan.k@gmail.com with UTR ICIC202610190042.",
+      summary: "Official NIRT receipt #REC-SLM-041 for booking advance payment (₹1,50,000) sent to sengottaiyan.k@gmail.com with UTR ICIC202610190042.",
       status: "Delivered"
     },
     {
@@ -549,7 +565,7 @@ export default function ProjectDetailPage() {
     {
       step: "07",
       process: "S2",
-      name: "80% Upfront Advance Collection",
+      name: "Booking Advance Collection (Min. 20%)",
       responsiblePerson: "A. Lakshmi",
       department: "Commercial Accounts",
       assignedDate: "16 Oct 2026",
@@ -737,7 +753,7 @@ export default function ProjectDetailPage() {
   const currentActiveStep = responsibilityActivities.find((a) => a.status === "IN PROGRESS") || responsibilityActivities[13];
 
   return (
-    <div className="space-y-6 sm:space-y-8 max-w-full pb-8">
+    <div className="space-y-5 max-w-7xl mx-auto px-4 sm:px-6 pb-12">
       
       {/* Back Breadcrumb */}
       <div className="print:hidden">
@@ -750,20 +766,28 @@ export default function ProjectDetailPage() {
       </div>
 
       {/* Top Banner Card: Section 3.2 One Project – One Complete Digital File */}
-      <div className="p-6 sm:p-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-5">
+      <div className="p-5 sm:p-6 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1">
             <div className="flex items-center space-x-2.5 flex-wrap gap-y-1">
               <span className={`w-2.5 h-2.5 rounded-full ${project.status === "ACTIVE" ? "bg-emerald-500" : "bg-blue-500"}`} />
-              <h1 className="text-xl sm:text-2xl font-bold text-black tracking-tight">
+              <Link
+                to={`/customers/${project.customerCode || project.id}`}
+                className="text-xl sm:text-2xl font-bold text-black hover:text-blue-700 hover:underline tracking-tight"
+                title="View Customer Profile"
+              >
                 {project.customerName}
-              </h1>
+              </Link>
               <span className="font-mono text-xs bg-zinc-100 text-zinc-800 px-2 py-0.5 border border-zinc-300 font-bold">
                 {project.id}
               </span>
-              <span className="font-mono text-[11px] bg-blue-50 text-blue-700 px-2 py-0.5 border border-blue-200 font-semibold">
+              <Link
+                to={`/customers/${project.customerCode || project.id}`}
+                className="font-mono text-[11px] bg-blue-50 text-blue-700 hover:bg-blue-100 hover:underline px-2 py-0.5 border border-blue-200 font-semibold"
+                title="View Customer Profile"
+              >
                 {project.customerCode || "CUST-SLM-0089"}
-              </span>
+              </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500 font-mono pt-0.5">
@@ -797,25 +821,31 @@ export default function ProjectDetailPage() {
           </div>
         </div>
 
-        {/* Financial & Capacity Specs Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-zinc-100 text-xs font-mono">
+        {/* Financial & Capacity Specs Bar with Integrated Progress Track */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3.5 border-t border-slate-100 text-xs font-mono">
           <div>
-            <span className="text-zinc-400 block text-[10px] uppercase">CAPACITY</span>
-            <strong className="text-black text-sm">{project.capacityKw} kW Peak</strong>
+            <span className="text-slate-400 block text-[10px] uppercase font-semibold">CAPACITY</span>
+            <strong className="text-slate-900 text-sm font-bold">{project.capacityKw || 3.3} kW Peak</strong>
           </div>
           <div>
-            <span className="text-zinc-400 block text-[10px] uppercase">CONTRACT VALUE</span>
-            <strong className="text-black text-sm">₹{project.totalValue.toLocaleString("en-IN")}</strong>
+            <span className="text-slate-400 block text-[10px] uppercase font-semibold">CONTRACT VALUE</span>
+            <strong className="text-slate-900 text-sm font-bold">₹{project.totalValue.toLocaleString("en-IN")}</strong>
           </div>
           <div>
-            <span className="text-zinc-400 block text-[10px] uppercase">80% ADVANCE STATUS</span>
-            <strong className={`text-sm ${project.advancePaid >= project.totalValue * 0.8 ? "text-emerald-700 font-bold" : "text-blue-700 font-bold"}`}>
+            <span className="text-slate-400 block text-[10px] uppercase font-semibold">INITIAL ADVANCE (MIN. 20%)</span>
+            <strong className={`text-sm ${project.advancePaid >= min20AdvanceRequired ? "text-emerald-700 font-bold" : "text-blue-700 font-bold"}`}>
               ₹{project.advancePaid.toLocaleString("en-IN")} ({Math.round((project.advancePaid / project.totalValue) * 100)}%)
             </strong>
           </div>
           <div>
-            <span className="text-zinc-400 block text-[10px] uppercase">LIFECYCLE STATUS</span>
-            <strong className="text-black text-sm">{project.stageName}</strong>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 block text-[10px] uppercase font-semibold">LIFECYCLE & PROGRESS</span>
+              <span className="text-[10px] font-bold text-blue-700 font-mono">{projectProgress.overallPercent}%</span>
+            </div>
+            <strong className="text-slate-900 text-xs font-bold block truncate" title={project.stageName}>{project.stageName}</strong>
+            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1 border border-slate-200/60">
+              <div className="bg-blue-600 h-1.5 rounded-full transition-all duration-300" style={{ width: `${projectProgress.overallPercent}%` }} />
+            </div>
           </div>
         </div>
       </div>
@@ -826,17 +856,16 @@ export default function ProjectDetailPage() {
         const allProjectTabs = [
           { id: "overview", label: "Customer Master Record" },
           { id: "responsibility", label: "Responsibility & Governance" },
-          { id: "financials", label: "80% Advance & Payments" },
+          { id: "financials", label: "Milestone Payments & Invoicing" },
           { id: "documents", label: `Document Locker (${projectDocs.length})` },
           { id: "proposal", label: "Proposals & System Revisions" },
           { id: "service", label: `Service & Complaints (${projectTickets.length})` },
           { id: "approvals", label: "Approvals Hub" },
           { id: "audit", label: "Audit Trail" },
-          { id: "discom_subsidy", label: "DISCOM & Feasibility Sanctions" },
+          { id: "discom_subsidy", label: "DISCOM Grid Sanctions" },
           { id: "procurement", label: "Procurement & BoM" },
-          { id: "store", label: "Store & Inventory" },
+          { id: "store", label: "Store & Site Delivery" },
           { id: "installation", label: "Installation & Site Erection" },
-          { id: "progress_tracker", label: "Milestone Progress Tracker" },
           { id: "inspection", label: "Inspection & Commissioning" },
           { id: "net_metering", label: "Net Metering Synchronisation" },
           { id: "final_payment", label: "Final Payment & NOC" },
@@ -855,7 +884,7 @@ export default function ProjectDetailPage() {
         const groups = [
           { id: "overview", label: "Overview", tabIds: ["overview", "responsibility", "financials"] },
           { id: "commercial", label: "Commercial", tabIds: ["proposal", "documents", "approvals", "audit"] },
-          { id: "delivery", label: "Delivery", tabIds: ["discom_subsidy", "procurement", "store", "installation", "progress_tracker", "inspection", "net_metering"] },
+          { id: "delivery", label: "Delivery", tabIds: ["discom_subsidy", "procurement", "store", "installation", "inspection", "net_metering"] },
           { id: "closure", label: "Closure", tabIds: ["final_payment", "subsidy_management", "project_closure"] },
           { id: "engagement", label: "Engagement", tabIds: ["service", "communication", "task_management", "alerts_management"] }
         ]
@@ -875,48 +904,11 @@ export default function ProjectDetailPage() {
         };
 
         return (
-          <div className="space-y-3">
-            {/* Role Workspace Focus Strip */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/90 shadow-2xs print:hidden">
-              <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
-                  Role view
-                </span>
-                <span className={`px-2 py-0.5 rounded-lg text-xs font-bold font-mono border ${currentRoleWorkspace.color}`}>
-                  {activeRole.title}
-                </span>
-                <span className="text-xs text-slate-500 font-medium">
-                  {isFiltered ? `${displayedTabs.length} assigned tabs` : `all ${allProjectTabs.length} tabs`}
-                </span>
-              </div>
-
-              <div className="flex items-center space-x-1.5 self-end sm:self-auto">
-                <button
-                  onClick={() => setTabFilterMode("role")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    tabFilterMode === "role"
-                      ? "bg-slate-900 text-white shadow-xs font-bold"
-                      : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  My role ({currentRoleWorkspace.spotlightTabs === "ALL" ? "all" : currentRoleWorkspace.spotlightTabs?.length || displayedTabs.length})
-                </button>
-                <button
-                  onClick={() => setTabFilterMode("all")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    tabFilterMode === "all"
-                      ? "bg-slate-900 text-white shadow-xs font-bold"
-                      : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  Full file ({allProjectTabs.length})
-                </button>
-              </div>
-            </div>
-
-            {/* Grouped navigation: 5 groups instead of 21 competing tabs */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-2 space-y-2 print:hidden">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="space-y-2.5 print:hidden">
+            {/* Row 1 (Primary Tabs): Flush with 2px Bottom Border + Role Switcher on Far Right */}
+            <div className="border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Primary Group Tabs */}
+              <div className="flex items-center space-x-6 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {groups.map((group) => {
                   const isActive = activeGroup?.id === group.id;
                   return (
@@ -925,39 +917,64 @@ export default function ProjectDetailPage() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => goToTab(group.tabs[0].id)}
-                      className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                      className={`text-xs whitespace-nowrap transition-all pb-2.5 -mb-px cursor-pointer ${
                         isActive
-                          ? "bg-slate-900 text-white shadow-xs"
-                          : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                          ? "border-b-2 border-slate-900 text-slate-900 font-bold"
+                          : "border-b-2 border-transparent text-slate-500 hover:text-slate-900 font-medium"
                       }`}
                     >
                       {group.label}
-                      <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                        isActive ? "bg-white/15 text-slate-200" : "bg-slate-100 text-slate-500"
-                      }`}>
-                        {group.tabs.length}
-                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {secondaryTabs.map((tab) => (
+              {/* Role Switcher Pill on Far Right - Clean Sans-serif */}
+              <div className="flex items-center gap-1 self-end sm:self-auto shrink-0 text-xs font-sans bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 mb-1.5 sm:mb-2">
+                <button
+                  type="button"
+                  onClick={() => setTabFilterMode("role")}
+                  className={`px-2.5 py-1 rounded-md transition-all font-medium cursor-pointer ${
+                    tabFilterMode === "role"
+                      ? "bg-white text-slate-900 shadow-2xs font-bold"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  My role ({currentRoleWorkspace.spotlightTabs === "ALL" ? "all" : currentRoleWorkspace.spotlightTabs?.length || displayedTabs.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTabFilterMode("all")}
+                  className={`px-2.5 py-1 rounded-md transition-all font-medium cursor-pointer ${
+                    tabFilterMode === "all"
+                      ? "bg-white text-slate-900 shadow-2xs font-bold"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  Full file ({allProjectTabs.length})
+                </button>
+              </div>
+            </div>
+
+            {/* Row 2 (Secondary Sub-Tabs): Compact subtle pills without outer box */}
+            <div className="flex items-center gap-1.5 overflow-x-auto py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {secondaryTabs.map((tab) => {
+                const isTabActive = activeTab === tab.id;
+                return (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => goToTab(tab.id)}
-                    className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition-all text-[11px] font-semibold ${
-                      activeTab === tab.id
-                        ? "bg-blue-50 text-blue-800 border border-blue-200"
-                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-50 border border-transparent"
+                    className={`px-2.5 py-1 rounded-lg whitespace-nowrap transition-all text-xs cursor-pointer ${
+                      isTabActive
+                        ? "bg-slate-200/80 text-slate-900 font-bold shadow-2xs"
+                        : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium"
                     }`}
                   >
                     {tab.label}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           </div>
         );
@@ -966,40 +983,78 @@ export default function ProjectDetailPage() {
       {/* Main Tab Content Container with anchor id for smooth scrolling */}
       <div id="project-tab-content" className="pt-1">
 
-      {/* TAB 1: 3.1 ONE CUSTOMER – ONE MASTER RECORD */}
-      {activeTab === "overview" && (
-        <div className="space-y-6">
-          {/* SECTION 17: EXECUTIVE MILESTONE TRACKER BANNER (BFRD Section 17) */}
-          <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-3xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 font-mono">
-                  Section 17 • Progress Tracker
-                </span>
-                <span className="text-xs text-slate-300 font-mono">
-                  Stage {projectProgress.currentStageNumber} of 15 • {projectProgress.stages?.find(s => s.status === 'in_progress')?.name || 'Installation'}
-                </span>
-              </div>
-              <h3 className="text-sm sm:text-base font-bold text-white">
-                Project Execution Progress: <span className="text-blue-400 font-mono">{projectProgress.overallPercent}%</span> Complete
-              </h3>
+      {/* OVERARCHING DELIVERY PIPELINE MILESTONE TRACKER */}
+      {["discom_subsidy", "procurement", "store", "installation", "inspection", "net_metering"].includes(activeTab) && (
+        <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs mb-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                Project {project.id}
+              </span>
+              <span className="text-xs font-bold text-slate-900 font-mono uppercase tracking-wider">
+                Delivery & EPC Execution Pipeline
+              </span>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-32 bg-slate-700 h-2 rounded-full overflow-hidden hidden sm:block">
-                <div className="bg-blue-500 h-2 rounded-full" style={{ width: `${projectProgress.overallPercent}%` }} />
-              </div>
-              <button
-                onClick={() => setActiveTab("progress_tracker")}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <span>View Full 15 Stages</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-slate-500 font-mono">Current Milestone:</span>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-blue-50 text-blue-700 border border-blue-200">
+                Installation in Progress (Step 14)
+              </span>
             </div>
           </div>
-          
+
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+            {[
+              { id: "discom_subsidy", step: "01", label: "Grid Sanction", status: "Approved", statusStyle: "bg-emerald-50 text-emerald-800 border-emerald-200", desc: "TANGEDCO Feasibility" },
+              { id: "procurement", step: "02", label: "Procurement", status: "PO Issued", statusStyle: "bg-emerald-50 text-emerald-800 border-emerald-200", desc: "12 Categories BoM" },
+              { id: "store", step: "03", label: "Site Delivery", status: "Delivered", statusStyle: "bg-emerald-50 text-emerald-800 border-emerald-200", desc: "Challan #DC-901" },
+              { id: "installation", step: "04", label: "Installation", status: "In Progress", statusStyle: "bg-blue-50 text-blue-700 border-blue-200", desc: "MMS & TOPCon Modules" },
+              { id: "inspection", step: "05", label: "Inspection", status: "Scheduled", statusStyle: "bg-slate-100 text-slate-600 border-slate-200", desc: "CEIG & Joint Audit" },
+              { id: "net_metering", step: "06", label: "Net Metering", status: "Pending", statusStyle: "bg-slate-100 text-slate-600 border-slate-200", desc: "Grid Synchronization" }
+            ].map((st) => {
+              const isCurrentTab = activeTab === st.id;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(st.id);
+                    setSearchParams({ tab: st.id });
+                  }}
+                  className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer space-y-1 ${
+                    isCurrentTab
+                      ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[10px] font-mono font-bold ${isCurrentTab ? "text-slate-300" : "text-slate-400"}`}>
+                      {st.step}
+                    </span>
+                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold font-mono border ${
+                      isCurrentTab ? "bg-white/20 text-white border-white/30" : st.statusStyle
+                    }`}>
+                      {st.status}
+                    </span>
+                  </div>
+                  <div className={`font-bold text-xs ${isCurrentTab ? "text-white" : "text-slate-900"}`}>
+                    {st.label}
+                  </div>
+                  <div className={`text-[10px] truncate ${isCurrentTab ? "text-slate-300" : "text-slate-500"}`}>
+                    {st.desc}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 1: 3.1 ONE CUSTOMER – ONE MASTER RECORD */}
+      {activeTab === "overview" && (
+        <div className="space-y-5">
           {/* SECTION 9: CONFIRMED PROJECT GOVERNANCE & HANDOVER RECORD */}
-          <div className="p-5 sm:p-6 bg-white rounded-3xl border border-slate-200/90 shadow-xs space-y-4">
+          <div className="p-5 sm:p-6 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
               <div>
                 <div className="flex items-center space-x-2">
@@ -1031,180 +1086,180 @@ export default function ProjectDetailPage() {
 
             {/* The 8 Parameters Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">1. Unique Project ID</span>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">1. Project ID</span>
                 <span className="font-mono font-bold text-blue-700 text-sm block truncate">{confirmedGovernance.projectId}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">2. Customer ID</span>
                 <span className="font-mono font-bold text-slate-800 text-sm block truncate">{confirmedGovernance.customerId}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">3. Registration Date</span>
                 <span className="font-mono font-semibold text-slate-800 text-xs block">{confirmedGovernance.registrationDate}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">4. Confirmed Capacity</span>
                 <span className="font-mono font-bold text-emerald-700 text-sm block">{confirmedGovernance.confirmedCapacity}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">5. Project Value</span>
                 <span className="font-mono font-bold text-slate-900 text-sm block">₹{confirmedGovernance.projectValue?.toLocaleString()}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">6. Salesperson</span>
                 <span className="font-semibold text-slate-800 text-xs block truncate">{confirmedGovernance.salesperson}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">7. Project Manager</span>
                 <span className="font-semibold text-slate-800 text-xs block truncate">{confirmedGovernance.projectManager}</span>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100/80">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block font-mono">8. Expected Completion</span>
                 <span className="font-mono font-bold text-emerald-800 text-xs block truncate">{confirmedGovernance.expectedCompletionDate}</span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             
-            {/* 1. Identity & Contact Information */}
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black border-b border-zinc-200 pb-2 flex items-center space-x-2">
+            {/* 1. Identity & Contact Information (Fixed 2-Column Left-Aligned Grid) */}
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center space-x-2">
                 <User className="w-3.5 h-3.5 text-blue-600" />
                 <span>Customer Identity & Contact</span>
               </h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Legal Name:</span>
-                  <strong className="text-black">{project.customerName}</strong>
+              <div className="space-y-1 text-xs">
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Legal Name:</span>
+                  <strong className="text-slate-900 font-semibold">{project.customerName}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Master Customer ID:</span>
-                  <strong className="text-black font-mono">{project.customerCode || "CUST-SLM-0089"}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Customer ID:</span>
+                  <strong className="text-slate-900 font-mono">{project.customerCode || "CUST-SLM-0089"}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Contact Number:</span>
-                  <strong className="text-black font-mono">{project.phone}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Contact Number:</span>
+                  <strong className="text-slate-900 font-mono">{project.phone}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Email Address:</span>
-                  <strong className="text-black">{project.email}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Email Address:</span>
+                  <strong className="text-slate-900 truncate">{project.email}</strong>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-zinc-500">Aadhaar Verified:</span>
-                  <strong className="text-emerald-700 font-mono">XXXX-XXXX-8912 ✓</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2">
+                  <span className="text-slate-500 font-medium">Aadhaar Status:</span>
+                  <strong className="text-emerald-700 font-mono">Verified ✓ (XXXX-XXXX-8912)</strong>
                 </div>
               </div>
             </div>
 
-            {/* 2. Site Address & EB Connection Details */}
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black border-b border-zinc-200 pb-2 flex items-center space-x-2">
-                <MapPin className="w-3.5 h-3.5 text-indigo-600" />
+            {/* 2. Site Address & EB Connection Details (Fixed 2-Column Left-Aligned Grid) */}
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center space-x-2">
+                <MapPin className="w-3.5 h-3.5 text-blue-600" />
                 <span>Site Address & EB Connection</span>
               </h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Billing Address:</span>
-                  <span className="text-black text-right font-medium">{project.address}</span>
+              <div className="space-y-1 text-xs">
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Billing Address:</span>
+                  <span className="text-slate-900 font-medium">{project.address}</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Site Terrace Location:</span>
-                  <span className="text-black text-right font-medium">{project.district} Circle (RCC Roof)</span>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Terrace Location:</span>
+                  <span className="text-slate-900 font-medium">{project.district} Circle (RCC Roof)</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">TANGEDCO Consumer #:</span>
-                  <strong className="text-black font-mono">{project.consumerNumber}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Consumer #:</span>
+                  <strong className="text-slate-900 font-mono">{project.consumerNumber}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Sanctioned Load & Phase:</span>
-                  <strong className="text-black font-mono">{project.sanctionedLoad} (Single Phase 230V)</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Sanctioned Load:</span>
+                  <strong className="text-slate-900 font-mono">{project.sanctionedLoad} (Single Phase 230V)</strong>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-zinc-500">Tariff Classification:</span>
-                  <strong className="text-zinc-800">LT Tariff 1A (Domestic Subsidy)</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2">
+                  <span className="text-slate-500 font-medium">Tariff Class:</span>
+                  <strong className="text-slate-800">LT Tariff 1A (Domestic Subsidy)</strong>
                 </div>
               </div>
             </div>
 
-            {/* 3. Engineering BOM & Project Details */}
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black border-b border-zinc-200 pb-2 flex items-center space-x-2">
+            {/* 3. Engineering BOM & Project Details (Fixed 2-Column Left-Aligned Grid) */}
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center space-x-2">
                 <Zap className="w-3.5 h-3.5 text-blue-600" />
                 <span>Project Specifications & BOM</span>
               </h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">System Capacity:</span>
-                  <strong className="text-black font-mono">{project.capacityKw} kW Peak (DC)</strong>
+              <div className="space-y-1 text-xs">
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">System Capacity:</span>
+                  <strong className="text-slate-900 font-mono">{project.capacityKw || 3.3} kW Peak (DC)</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Solar Modules:</span>
-                  <strong className="text-black text-right">{project.moduleBrand}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Solar Modules:</span>
+                  <strong className="text-slate-900">{project.moduleBrand}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Grid Inverter:</span>
-                  <strong className="text-black text-right">{project.inverterBrand}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Grid Inverter:</span>
+                  <strong className="text-slate-900">{project.inverterBrand}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Available Roof Area:</span>
-                  <strong className="text-black font-mono">{project.usableAreaSqft} sq.ft</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Available Area:</span>
+                  <strong className="text-slate-900 font-mono">{project.usableAreaSqft} sq.ft</strong>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-zinc-500">Structure Mounting:</span>
-                  <strong className="text-zinc-800">Hot-dip GI Elevated Structure (Tilt 12°)</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2">
+                  <span className="text-slate-500 font-medium">Structure:</span>
+                  <strong className="text-slate-800">Hot-dip GI Elevated Structure (Tilt 12°)</strong>
                 </div>
               </div>
             </div>
 
-            {/* 4. Subsidy & Communication History */}
-            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-black border-b border-zinc-200 pb-2 flex items-center space-x-2">
+            {/* 4. Subsidy & Overview Summary (Fixed 2-Column Left-Aligned Grid) */}
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2 flex items-center space-x-2">
                 <Activity className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Subsidy & Communication Trail</span>
+                <span>Subsidy & Authority Trail</span>
               </h3>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">National Portal App #:</span>
-                  <strong className="text-black font-mono">{project.subsidyStatus?.split("(")[1]?.replace(")", "") || "TN-SLM-2026-981"}</strong>
+              <div className="space-y-1 text-xs">
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">National Portal #:</span>
+                  <strong className="text-slate-900 font-mono">{project.subsidyStatus?.split("(")[1]?.replace(")", "") || "TN-SLM-2026-981"}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">MNRE Subsidy Eligibility:</span>
-                  <strong className="text-emerald-700 font-mono">₹{project.subsidyEligible.toLocaleString("en-IN")}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">MNRE Subsidy:</span>
+                  <strong className="text-emerald-700 font-mono">₹{project.subsidyEligible?.toLocaleString("en-IN") || "78,000"}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">DISCOM Sanction Ref:</span>
-                  <strong className="text-black font-mono">{project.discomAppNo}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">DISCOM Sanction:</span>
+                  <strong className="text-slate-900 font-mono">{project.discomAppNo}</strong>
                 </div>
-                <div className="flex justify-between py-1 border-b border-zinc-100">
-                  <span className="text-zinc-500">Communication Logs:</span>
-                  <span className="text-zinc-800 font-semibold">{communicationLogs.length} Recorded Touchpoints</span>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500 font-medium">Touchpoints:</span>
+                  <span className="text-slate-800 font-semibold">{commHistoryLogs.length} Recorded</span>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-zinc-500">Lead Responsible Staff:</span>
-                  <strong className="text-black">{project.assignedEngineer}</strong>
+                <div className="grid grid-cols-[135px_1fr] sm:grid-cols-[165px_1fr] items-center py-2">
+                  <span className="text-slate-500 font-medium">Responsible Staff:</span>
+                  <strong className="text-slate-900">{project.assignedEngineer}</strong>
                 </div>
               </div>
             </div>
 
-            {/* 5. Complete Customer Communication History (Section 3.1) */}
-            <div className="md:col-span-2 p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-200 gap-2">
+            {/* 5. Recent Customer Touchpoints Preview (Compact 3-Touchpoint Preview) */}
+            <div className="md:col-span-2 p-5 bg-white rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
                 <div>
-                  <h3 className="font-bold text-xs uppercase tracking-wider text-black flex items-center space-x-2">
+                  <h3 className="font-bold text-xs uppercase tracking-wider text-slate-900 flex items-center space-x-2">
                     <Activity className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Customer Communication History & Dispatch Trail (Section 3.1)</span>
+                    <span>Recent Customer Touchpoints ({commHistoryLogs.length} Logged)</span>
                   </h3>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">
-                    Immutable chronological record of customer touchpoints across WhatsApp, Phone calls, Email receipts, and Site visits.
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Latest client communication records. View the complete multi-channel interaction history under Engagement.
                   </p>
                 </div>
                 <div className="flex items-center space-x-2 shrink-0">
@@ -1213,48 +1268,48 @@ export default function ProjectDetailPage() {
                       const msg = encodeURIComponent(`NIRT Solar Update for ${project.customerName} (Project ${project.id}): Work is in progress on Step 14.`);
                       window.open(`https://wa.me/91${project.phone.replace(/[^0-9]/g, "")}?text=${msg}`, "_blank");
                     }}
-                    className="border border-zinc-300 hover:bg-white hover:shadow-xs px-2.5 py-1 text-xs font-semibold text-black flex items-center space-x-1.5 shadow-2xs"
+                    className="border border-slate-200 bg-slate-50 hover:bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 rounded-lg flex items-center space-x-1.5 shadow-2xs transition-colors"
                   >
                     <Share2 className="w-3 h-3 text-emerald-600" />
-                    <span>Quick WhatsApp</span>
+                    <span>WhatsApp</span>
                   </button>
                   <button
-                    onClick={() => setShowAddLogModal(true)}
-                    className="bg-black hover:bg-zinc-800 text-white px-3 py-1 text-xs font-semibold flex items-center space-x-1.5 shadow-2xs"
+                    onClick={() => {
+                      setActiveTab("communication");
+                      setSearchParams({ tab: "communication" });
+                    }}
+                    className="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1 text-xs font-semibold rounded-lg flex items-center space-x-1.5 shadow-2xs transition-colors"
                   >
-                    <span>+ Log New Touchpoint</span>
+                    <span>View all in Engagement →</span>
                   </button>
                 </div>
               </div>
 
-              {/* Timeline Items */}
-              <div className="space-y-3">
-                {communicationLogs.map((log) => (
-                  <div key={log.id} className="p-3.5 rounded-xl border border-zinc-100 bg-zinc-50/60 hover:bg-white hover:shadow-xs transition-colors flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                          log.channel === "WhatsApp"
-                            ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                            : log.channel === "Phone Call"
-                            ? "bg-blue-100 text-blue-900 border border-blue-300"
-                            : log.channel === "Email"
-                            ? "bg-violet-100 text-violet-900 border border-violet-300"
-                            : "bg-zinc-200 text-zinc-800"
-                        }`}>
-                          {log.channel}
+              {/* Latest 3 Timeline Items */}
+              <div className="space-y-2">
+                {commHistoryLogs.slice(0, 3).map((log) => (
+                  <div key={log.id} className="p-3 rounded-xl border border-slate-100 bg-slate-50/60 hover:bg-white hover:border-slate-200 hover:shadow-2xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono shrink-0 ${
+                        log.channel === "WhatsApp"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : log.channel === "Phone Call"
+                          ? "bg-blue-50 text-blue-700 border border-blue-200"
+                          : log.channel === "Email"
+                          ? "bg-slate-100 text-slate-700 border border-slate-200"
+                          : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                      }`}>
+                        {log.channel}
+                      </span>
+                      <div className="min-w-0">
+                        <strong className="text-slate-900 font-semibold block truncate">{log.subject}</strong>
+                        <span className="text-[11px] text-slate-500 truncate block">
+                          {log.staffPerson} ↔ {log.customerContact}
                         </span>
-                        <strong className="text-xs text-black">{log.type}</strong>
-                        <span className="text-[10px] text-zinc-400 font-mono">• Logged by {log.staff}</span>
                       </div>
-                      <p className="text-xs text-zinc-700 leading-relaxed pt-0.5">
-                        {log.summary}
-                      </p>
                     </div>
-
-                    <div className="text-right shrink-0">
-                      <span className="text-[11px] font-mono text-zinc-500 block">{log.date}</span>
-                      <span className="text-[10px] text-emerald-700 font-semibold">{log.status}</span>
+                    <div className="flex items-center gap-2 shrink-0 font-mono text-[11px] text-slate-500">
+                      <span>{log.date}</span>
                     </div>
                   </div>
                 ))}
@@ -1353,7 +1408,7 @@ export default function ProjectDetailPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-sm text-black">
-                    Complete 20-Step Activity Responsibility Matrix
+                    Activity logs & Responsibility
                   </h3>
                   <p className="text-xs text-zinc-500">
                     Strict departmental accountability: named owner, assigned date, target SLA date, actual date, and field audit remarks.
@@ -1570,22 +1625,22 @@ export default function ProjectDetailPage() {
                 : "border-slate-200 bg-slate-50"
             }`}>
               <span className="text-slate-500 block text-[11px] font-bold uppercase tracking-wider">
-                80% Hard Lock Advance
+                Initial Booking Advance (Min. 20%)
               </span>
               <div className="flex items-center gap-1.5 mt-1">
-                {is80PercentCleared ? (
+                {isMin20Cleared ? (
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    Hard Lock 1 Cleared
+                    Min. 20% Advance Cleared
                   </span>
                 ) : (
                   <span className="text-xs font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded-full">
-                    ₹{(advance80PercentRequired - totalReceived).toLocaleString("en-IN")} Required
+                    ₹{(min20AdvanceRequired - totalReceived).toLocaleString("en-IN")} Required
                   </span>
                 )}
               </div>
               <span className="text-[11px] text-slate-400 mt-1 block">
-                Target: ₹{advance80PercentRequired.toLocaleString("en-IN")} (80%)
+                Target: ₹{min20AdvanceRequired.toLocaleString("en-IN")} (Min. 20%)
               </span>
             </div>
           </div>
@@ -1688,43 +1743,48 @@ export default function ProjectDetailPage() {
             </div>
           </div>
 
-          {/* 80/10/10 Milestone Progression Matrix */}
+          {/* Flexible Milestone Progression Matrix */}
           <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              Commercial 80/10/10 Milestone Progress Tracking
-            </h4>
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Flexible Milestone Payment Tracking (Min. 20% Initial Advance)
+              </h4>
+              <span className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                Customizable Retail Terms
+              </span>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-slate-900">1. Booking Advance</span>
+                  <span className="font-bold text-slate-900">1. Booking Advance (Min. 20%)</span>
                   <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[10px] border border-emerald-200">
-                    80% • CLEARED
+                    {Math.round((totalReceived / project.totalValue) * 100)}% • CLEARED
                   </span>
                 </div>
                 <div className="text-slate-500 text-[11px]">Required prior to engineering drawings & DISCOM filing.</div>
-                <div className="text-sm font-bold font-mono text-slate-800 pt-1">₹{advance80PercentRequired.toLocaleString("en-IN")}</div>
+                <div className="text-sm font-bold font-mono text-slate-800 pt-1">₹{min20AdvanceRequired.toLocaleString("en-IN")}</div>
               </div>
 
               <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-slate-900">2. Material Dispatch</span>
+                  <span className="font-bold text-slate-900">2. Material Dispatch (60%)</span>
                   <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded text-[10px] border border-blue-200">
-                    10% • DUE AT SITE
+                    60% • DUE AT SITE
                   </span>
                 </div>
                 <div className="text-slate-500 text-[11px]">Triggered on module & inverter dispatch from warehouse.</div>
-                <div className="text-sm font-bold font-mono text-slate-800 pt-1">₹{Math.round(project.totalValue * 0.1).toLocaleString("en-IN")}</div>
+                <div className="text-sm font-bold font-mono text-slate-800 pt-1">₹{Math.round(project.totalValue * 0.6).toLocaleString("en-IN")}</div>
               </div>
 
               <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-slate-900">3. Net-Meter Sync</span>
+                  <span className="font-bold text-slate-900">3. Net-Meter Sync (20%)</span>
                   <span className="font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded text-[10px] border border-slate-200">
-                    10% • ON GRID SYNC
+                    20% • ON GRID SYNC
                   </span>
                 </div>
                 <div className="text-slate-500 text-[11px]">Final settlement upon TANGEDCO bidirectional meter sync.</div>
-                <div className="text-sm font-bold font-mono text-slate-800 pt-1">₹{Math.round(project.totalValue * 0.1).toLocaleString("en-IN")}</div>
+                <div className="text-sm font-bold font-mono text-slate-800 pt-1">₹{Math.round(project.totalValue * 0.2).toLocaleString("en-IN")}</div>
               </div>
             </div>
           </div>
@@ -1775,7 +1835,7 @@ export default function ProjectDetailPage() {
                     targetDoc: null,
                     defaultCat: selectedCategoryFilter !== "all" ? selectedCategoryFilter : "customer"
                   })}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-2xs transition-all cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Upload Document</span>
@@ -2038,10 +2098,25 @@ export default function ProjectDetailPage() {
                                   targetDoc: doc,
                                   defaultCat: doc.category
                                 })}
-                                className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
+                                className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
                                 title="Upload New Revision"
                               >
                                 <Upload className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Quick WhatsApp Share */}
+                              <button
+                                onClick={() => {
+                                  const msg = encodeURIComponent(
+                                    `Hello ${project.customerName}, here is the official document for your solar project (${project.id}): ${doc.name} (${doc.fileName}, Version: ${doc.version}). Warm regards, NIRT Renewable Energy.`
+                                  );
+                                  const phone = project.phone ? project.phone.replace(/[^0-9]/g, "") : "";
+                                  window.open(`https://wa.me/91${phone}?text=${msg}`, "_blank");
+                                }}
+                                className="p-1 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer"
+                                title="Send Document details via WhatsApp"
+                              >
+                                <Share2 className="w-3.5 h-3.5" />
                               </button>
 
                               {/* Download */}
@@ -2347,7 +2422,7 @@ export default function ProjectDetailPage() {
               <div>
                 <div className="flex items-center space-x-2">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 font-mono">
-                    Section 35 • Customer Service
+                    Customer Service
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
                     25-Year Plant Warranty Protection
@@ -2579,6 +2654,7 @@ export default function ProjectDetailPage() {
           logs={commHistoryLogs}
           project={project}
           onOpenLogModal={() => setIsLogCommModalOpen(true)}
+          onToggleStatus={handleToggleLogStatus}
         />
       )}
 
@@ -2628,18 +2704,6 @@ export default function ProjectDetailPage() {
               <Building2 className="w-3.5 h-3.5 text-blue-400" />
               <span>Section 12: DISCOM Application & Filing</span>
             </button>
-
-            <button
-              onClick={() => setDiscomHubSubTab("subsidy")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                discomHubSubTab === "subsidy"
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>PM Surya Ghar Subsidy Sub-Track</span>
-            </button>
           </div>
 
           {/* VIEW 1: SECTION 13 DEDICATED TECHNICAL FEASIBILITY */}
@@ -2658,9 +2722,7 @@ export default function ProjectDetailPage() {
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 font-bold text-lg flex-shrink-0 mt-0.5">
-                  ⚡
-                </div>
+                
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
@@ -2915,44 +2977,6 @@ export default function ProjectDetailPage() {
           </div>
 
           )}
-
-          {/* VIEW 3: PM SURYA GHAR SUBSIDY SUB-TRACK */}
-          {discomHubSubTab === "subsidy" && (
-          <div className="p-6 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-            <div className="border-b border-zinc-200 pb-3 flex justify-between items-center">
-              <div>
-                <h3 className="font-bold text-sm text-black">PM Surya Ghar Subsidy Sub-Track</h3>
-                <span className="text-[11px] text-zinc-500 font-mono">National Solar Portal Direct Benefit Transfer (DBT)</span>
-              </div>
-              <span className="bg-emerald-50 text-emerald-800 text-xs font-mono font-bold px-2.5 py-1 rounded-full border border-emerald-200">
-                ₹{project.subsidyEligible.toLocaleString("en-IN")} Eligible Subsidy
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-              {[
-                { stage: "National Portal Registration", status: "Done", date: "2026-10-15" },
-                { stage: "Customer Bank Verification (DBT)", status: "Done", date: "2026-10-16" },
-                { stage: "Commissioning & Sync Report Submission", status: "Pending Net Meter", date: "-" },
-                { stage: "MNRE Portal Verification", status: "Pending", date: "-" },
-                { stage: "Direct Benefit Transfer (DBT Credit)", status: "Pending", date: "Est: 30 days post-sync" },
-              ].map((step, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-slate-400">Step 0{idx + 1}</span>
-                    <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                      step.status === "Done" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
-                    }`}>
-                      {step.status}
-                    </span>
-                  </div>
-                  <div className="font-semibold text-slate-900 leading-snug">{step.stage}</div>
-                  <div className="text-[10px] text-slate-400 font-mono pt-1">{step.date}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          )}
         </div>
       )}
 
@@ -2995,12 +3019,12 @@ export default function ProjectDetailPage() {
                 </div>
               </div>
 
-              <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-200/80 text-xs">
+              {/* <div className="p-3 bg-blue-50/50 rounded-xl border border-blue-200/80 text-xs">
                 <span className="text-[10px] text-blue-700 font-bold block uppercase tracking-wider font-mono">SHA-256 Checksum</span>
                 <span className="text-[11px] text-blue-950 font-mono break-all mt-0.5 block">
                   {selectedDocPreview.sha256 || "8f4a1c9e7b2d5f0a3c8e1d6b9f2a4e7c0d3b6f8a"}
                 </span>
-              </div>
+              </div> */}
             </div>
             <div className="shrink-0 flex justify-between items-center p-4 bg-slate-50/70 border-t border-slate-100">
               <span className="text-xs text-emerald-700 font-semibold font-mono bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
@@ -3075,82 +3099,84 @@ export default function ProjectDetailPage() {
 
       {/* Log New Touchpoint Modal (Section 3.1) */}
       {showAddLogModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white border border-zinc-300 max-w-md w-full p-6 shadow-xl space-y-4">
-            <div className="flex justify-between items-start border-b border-zinc-200 pb-3">
-              <div>
-                <h4 className="font-bold text-sm text-black">Log Customer Touchpoint</h4>
-                <p className="text-xs text-zinc-500">Append new communication record to Project {project.id}</p>
+        <Portal>
+          <div className="fixed inset-0 z-[9999] w-screen h-screen bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
+            <div className="bg-white border border-slate-200 max-w-md w-full p-6 shadow-2xl rounded-2xl space-y-4">
+              <div className="flex justify-between items-start border-b border-zinc-200 pb-3">
+                <div>
+                  <h4 className="font-bold text-sm text-black">Log Customer Touchpoint</h4>
+                  <p className="text-xs text-zinc-500">Append new communication record to Project {project.id}</p>
+                </div>
+                <button onClick={() => setShowAddLogModal(false)} className="text-zinc-400 hover:text-black cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button onClick={() => setShowAddLogModal(false)} className="text-zinc-400 hover:text-black">
-                <X className="w-4 h-4" />
-              </button>
+
+              <form onSubmit={handleAddLog} className="space-y-3.5">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-zinc-700 block">Communication Channel</label>
+                    <select
+                      value={newLogChannel}
+                      onChange={(e) => setNewLogChannel(e.target.value)}
+                      className="w-full text-xs p-2 border border-zinc-300 rounded bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-black"
+                    >
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Phone Call">Phone Call</option>
+                      <option value="Email">Email</option>
+                      <option value="In-Person">In-Person Visit</option>
+                      <option value="SMS">SMS Alert</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-bold text-zinc-700 block">Touchpoint Type</label>
+                    <select
+                      value={newLogType}
+                      onChange={(e) => setNewLogType(e.target.value)}
+                      className="w-full text-xs p-2 border border-zinc-300 rounded bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-black"
+                    >
+                      <option value="General Customer Update">General Update</option>
+                      <option value="Site Survey Coordination">Site Survey</option>
+                      <option value="Payment Follow-up">Payment Follow-up</option>
+                      <option value="Material Dispatch Update">Material Dispatch</option>
+                      <option value="DISCOM Inspection Sync">DISCOM Sync</option>
+                      <option value="Subsidy Verification">Subsidy Query</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-zinc-700 block">Detailed Notes & Discussion Summary</label>
+                  <textarea
+                    rows={3}
+                    required
+                    placeholder="Enter details of conversation, customer confirmation, or update dispatched..."
+                    value={newLogSummary}
+                    onChange={(e) => setNewLogSummary(e.target.value)}
+                    className="w-full text-xs p-2.5 border border-zinc-300 rounded bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-black"
+                  />
+                </div>
+
+                <div className="flex justify-end space-x-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddLogModal(false)}
+                    className="border border-zinc-300 px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-white hover:shadow-xs rounded-lg cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="bg-black text-white px-4 py-1.5 text-xs font-semibold hover:bg-zinc-800 rounded-lg cursor-pointer"
+                  >
+                    Save to Customer File
+                  </button>
+                </div>
+              </form>
             </div>
-
-            <form onSubmit={handleAddLog} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-zinc-700 block">Communication Channel</label>
-                  <select
-                    value={newLogChannel}
-                    onChange={(e) => setNewLogChannel(e.target.value)}
-                    className="w-full text-xs p-2 border border-zinc-300 rounded bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-black"
-                  >
-                    <option value="WhatsApp">WhatsApp</option>
-                    <option value="Phone Call">Phone Call</option>
-                    <option value="Email">Email</option>
-                    <option value="In-Person">In-Person Visit</option>
-                    <option value="SMS">SMS Alert</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-zinc-700 block">Touchpoint Type</label>
-                  <select
-                    value={newLogType}
-                    onChange={(e) => setNewLogType(e.target.value)}
-                    className="w-full text-xs p-2 border border-zinc-300 rounded bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-black"
-                  >
-                    <option value="General Customer Update">General Update</option>
-                    <option value="Site Survey Coordination">Site Survey</option>
-                    <option value="Payment Follow-up">Payment Follow-up</option>
-                    <option value="Material Dispatch Update">Material Dispatch</option>
-                    <option value="DISCOM Inspection Sync">DISCOM Sync</option>
-                    <option value="Subsidy Verification">Subsidy Query</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-zinc-700 block">Detailed Notes & Discussion Summary</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Enter details of conversation, customer confirmation, or update dispatched..."
-                  value={newLogSummary}
-                  onChange={(e) => setNewLogSummary(e.target.value)}
-                  className="w-full text-xs p-2.5 border border-zinc-300 rounded bg-white text-zinc-800 focus:outline-none focus:ring-1 focus:ring-black"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddLogModal(false)}
-                  className="border border-zinc-300 px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-white hover:shadow-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-black text-white px-4 py-1.5 text-xs font-semibold hover:bg-zinc-800"
-                >
-                  Save to Customer File
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
+        </Portal>
       )}
 
       </div>

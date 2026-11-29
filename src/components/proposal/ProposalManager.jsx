@@ -2,11 +2,13 @@ import React, { useState } from "react";
 import { 
   FileText, Plus, History, CheckCircle2, Clock, 
   ArrowRight, Download, Printer, Shield, Eye, AlertCircle, 
-  RefreshCw, X, Layers, Zap, IndianRupee, Save, Split, ShieldCheck
+  RefreshCw, X, Layers, Zap, IndianRupee, Save, Split, ShieldCheck,
+  Upload, MessageSquare, Mail, ExternalLink, Send
 } from "lucide-react";
 import CustomerConfirmationModal from "@/components/confirmation/CustomerConfirmationModal";
 import Portal from "@/components/Portal";
 
+// Technical & Commercial Proposal Manager with manual file upload & 1-click dispatch
 export default function ProposalManager({ project, onProposalUpdate }) {
   const [activeVersion, setActiveVersion] = useState("v1.2");
   const [showNewRevisionModal, setShowNewRevisionModal] = useState(false);
@@ -22,6 +24,11 @@ export default function ProposalManager({ project, onProposalUpdate }) {
       date: "02 Nov 2026, 11:30 IST",
       author: "Er. A. Syed (Technical Sales Lead)",
       reason: "Customer approved 1.5m elevated HDGI structure for terrace utility access; applied MD-authorized 3% goodwill concession.",
+      fileName: "Proposal_NIRT_26_0042_v1_2_Signed.pdf",
+      fileSize: "3.1 MB",
+      fileUploadedAt: "02 Nov 2026, 11:35 IST",
+      dispatchedVia: ["WhatsApp", "Email"],
+      lastDispatchedAt: "02 Nov 2026, 11:40 IST",
       
       // 1. Proposed System Capacity
       capacityKw: 5.4,
@@ -105,11 +112,11 @@ export default function ProposalManager({ project, onProposalUpdate }) {
       // 15. Customer Payable Amount
       customerPayable: 197396,
       
-      // 16. Payment Terms (Strict NIRT 80/10/10)
+      // 16. Payment Terms (Flexible Milestones: Min. 20% Initial Advance)
       paymentTerms: {
-        advance80: 220317,
-        dispatch10: 27540,
-        netMeter10: 27539
+        advance20: 55079,
+        dispatch60: 165238,
+        netMeter20: 55079
       },
       
       // 17. Expected Generation
@@ -130,6 +137,11 @@ export default function ProposalManager({ project, onProposalUpdate }) {
       date: "28 Oct 2026, 15:45 IST",
       author: "P. Vijayakumar (Sales Engineer)",
       reason: "Initial flush mount revised to elevated after site survey flagged parapet wall shadow analysis.",
+      fileName: "Proposal_NIRT_26_0042_v1_1.docx",
+      fileSize: "2.9 MB",
+      fileUploadedAt: "28 Oct 2026, 15:50 IST",
+      dispatchedVia: ["WhatsApp"],
+      lastDispatchedAt: "28 Oct 2026, 16:00 IST",
       capacityKw: 5.0,
       systemType: "Grid-Tied Single-String Rooftop PV",
       module: { make: "Waaree Mono PERC", wattage: 500, count: 10, totalWp: 5000 },
@@ -148,6 +160,11 @@ export default function ProposalManager({ project, onProposalUpdate }) {
       date: "24 Oct 2026, 10:15 IST",
       author: "P. Vijayakumar (Sales Engineer)",
       reason: "Preliminary quotation based on initial customer electricity bill intake before site survey.",
+      fileName: "Proposal_NIRT_26_0042_v1_0.pdf",
+      fileSize: "2.8 MB",
+      fileUploadedAt: "24 Oct 2026, 10:20 IST",
+      dispatchedVia: ["Email"],
+      lastDispatchedAt: "24 Oct 2026, 10:25 IST",
       capacityKw: 4.0,
       systemType: "Grid-Tied Standard Rooftop PV",
       module: { make: "Adani Mono PERC", wattage: 400, count: 10, totalWp: 4000 },
@@ -223,16 +240,21 @@ export default function ProposalManager({ project, onProposalUpdate }) {
       subsidy: subCalc,
       customerPayable: payableCalc,
       paymentTerms: {
-        advance80: Math.round(totalCalc * 0.8),
-        dispatch10: Math.round(totalCalc * 0.1),
-        netMeter10: Math.round(totalCalc * 0.1)
+        advance20: Math.round(totalCalc * 0.2),
+        dispatch60: Math.round(totalCalc * 0.6),
+        netMeter20: Math.round(totalCalc * 0.2)
       },
       dailyGenerationKwh: (capNum * 4.5).toFixed(1),
       monthlyGenerationKwh: Math.round(capNum * 4.5 * 30),
       annualGenerationKwh: Math.round(capNum * 4.5 * 365),
       monthlySavingsRs: Math.round(annualSavCalc / 12),
       annualSavingsRs: annualSavCalc,
-      paybackYears: paybackCalc
+      paybackYears: paybackCalc,
+      fileName: `Proposal_${project?.id || "NIRT-PROJ"}_v${nextVerNumber}.pdf`,
+      fileSize: "3.0 MB",
+      fileUploadedAt: "Just now",
+      dispatchedVia: [],
+      lastDispatchedAt: null
     };
 
     // Mark previous active revision as superseded
@@ -244,100 +266,354 @@ export default function ProposalManager({ project, onProposalUpdate }) {
     if (onProposalUpdate) onProposalUpdate(newRevisionObj);
   };
 
+  const [dispatchToast, setDispatchToast] = useState(null);
+
+  // Handle uploading manual proposal file (PDF / DOCX)
+  const handleProposalFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formattedSize = file.size > 1024 * 1024 
+      ? `${(file.size / (1024 * 1024)).toFixed(1)} MB` 
+      : `${Math.round(file.size / 1024)} KB`;
+
+    const nowFormatted = new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata"
+    }).format(new Date()) + " IST";
+
+    setRevisions(prev => prev.map(r => {
+      if (r.version === activeVersion) {
+        return {
+          ...r,
+          fileName: file.name,
+          fileSize: formattedSize,
+          fileUploadedAt: nowFormatted
+        };
+      }
+      return r;
+    }));
+
+    setDispatchToast(`Attached "${file.name}" to Proposal ${activeVersion}.`);
+    setTimeout(() => setDispatchToast(null), 3500);
+  };
+
+  // Handle WhatsApp dispatch
+  const handleSendWhatsApp = () => {
+    const custPhone = project?.phone ? project.phone.replace(/[^0-9]/g, "") : "";
+    const custName = project?.customerName || "Customer";
+    const projId = project?.id || "NIRT-PROJ";
+    const fileName = currentProp.fileName || `Proposal_${projId}_${activeVersion}.pdf`;
+    
+    const text = encodeURIComponent(
+      `Hello ${custName},\n\nGreetings from NIRT Renewable Energy!\n\nPlease find your Rooftop Solar Technical & Commercial Proposal (Version ${activeVersion}) for Project ID: ${projId}.\n\n` +
+      `• Proposed System Capacity: ${currentProp.capacityKw} kW\n` +
+      `• Solar Modules: ${currentProp.module?.make || "Tier-1 Mono PERC/TOPCon"}\n` +
+      `• Inverter: ${currentProp.inverter?.make || "Dual-MPPT Solar Inverter"}\n` +
+      `• Total Project Value: ₹${(currentProp.totalProjectValue || 0).toLocaleString("en-IN")}\n` +
+      `• Central Subsidy (PM Surya Ghar): ₹${(currentProp.subsidy || 0).toLocaleString("en-IN")}\n` +
+      `• Net Customer Payable: ₹${(currentProp.customerPayable || 0).toLocaleString("en-IN")}\n` +
+      `• Estimated Annual Savings: ₹${(currentProp.annualSavingsRs || 0).toLocaleString("en-IN")}\n` +
+      `• Document Attached: ${fileName}\n\n` +
+      `Our engineering team is at your service for any technical or site queries.\n\nWarm regards,\nNIRT Renewable Energy Team`
+    );
+
+    const nowFormatted = new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata"
+    }).format(new Date()) + " IST";
+
+    setRevisions(prev => prev.map(r => {
+      if (r.version === activeVersion) {
+        const existing = r.dispatchedVia || [];
+        return {
+          ...r,
+          dispatchedVia: Array.from(new Set([...existing, "WhatsApp"])),
+          lastDispatchedAt: nowFormatted
+        };
+      }
+      return r;
+    }));
+
+    setDispatchToast(`Proposal dispatched to ${custName} via WhatsApp!`);
+    setTimeout(() => setDispatchToast(null), 4000);
+
+    if (custPhone) {
+      window.open(`https://wa.me/91${custPhone}?text=${text}`, "_blank");
+    } else {
+      window.open(`https://wa.me/?text=${text}`, "_blank");
+    }
+  };
+
+  // Handle Email dispatch
+  const handleSendEmail = () => {
+    const custEmail = project?.email || "";
+    const custName = project?.customerName || "Customer";
+    const projId = project?.id || "NIRT-PROJ";
+    const fileName = currentProp.fileName || `Proposal_${projId}_${activeVersion}.pdf`;
+    const subject = encodeURIComponent(`[${projId}] Rooftop Solar Proposal (${currentProp.capacityKw} kW) - NIRT Renewable Energy`);
+    const body = encodeURIComponent(
+      `Dear ${custName},\n\nThank you for choosing NIRT Renewable Energy for your rooftop solar project.\n\n` +
+      `Please find attached the official Technical & Commercial Proposal (${activeVersion}) for Project ID: ${projId}.\n\n` +
+      `Key System Specifications:\n` +
+      `- System Capacity: ${currentProp.capacityKw} kW\n` +
+      `- Solar Modules: ${currentProp.module?.make || "Tier-1 Mono PERC/TOPCon"}\n` +
+      `- Inverter: ${currentProp.inverter?.make || "Dual-MPPT Inverter"}\n` +
+      `- Total Cost (incl. GST): ₹${(currentProp.totalProjectValue || 0).toLocaleString("en-IN")}\n` +
+      `- Direct Benefit Subsidy: ₹${(currentProp.subsidy || 0).toLocaleString("en-IN")}\n` +
+      `- Net Investment: ₹${(currentProp.customerPayable || 0).toLocaleString("en-IN")}\n` +
+      `- Estimated Annual Savings: ₹${(currentProp.annualSavingsRs || 0).toLocaleString("en-IN")}\n` +
+      `- Attached Reference File: ${fileName}\n\n` +
+      `Please review and reply with your confirmation to proceed with the DISCOM grid sanction.\n\n` +
+      `Best regards,\nNIRT Sales & Engineering Team\nNIRT Renewable Energy Private Limited`
+    );
+
+    const nowFormatted = new Intl.DateTimeFormat("en-IN", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Kolkata"
+    }).format(new Date()) + " IST";
+
+    setRevisions(prev => prev.map(r => {
+      if (r.version === activeVersion) {
+        const existing = r.dispatchedVia || [];
+        return {
+          ...r,
+          dispatchedVia: Array.from(new Set([...existing, "Email"])),
+          lastDispatchedAt: nowFormatted
+        };
+      }
+      return r;
+    }));
+
+    setDispatchToast(`Proposal email drafted for ${custName}!`);
+    setTimeout(() => setDispatchToast(null), 4000);
+
+    window.location.href = `mailto:${custEmail}?subject=${subject}&body=${body}`;
+  };
+
   return (
     <div className="space-y-6">
       
-      {/* Top Header Card */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <div>
-          <div className="flex items-center space-x-2.5">
-            <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-              Technical & Commercial Proposal (Section 8)
-            </h3>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 text-xs font-bold font-mono">
-              {currentProp.version} • {currentProp.status}
+      {/* Top Unified Header Card with Integrated Revisions & Audit Note */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs divide-y divide-slate-200">
+        <div className="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h3 className="text-base font-bold text-slate-900 tracking-tight">
+                Technical & Commercial Proposal (Section 8)
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold font-mono whitespace-nowrap">
+                {currentProp.version} • {currentProp.status}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Engineered bill of materials, statutory taxes, payment gates, generation model, and audit revisions
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+            <button
+              onClick={() => setShowConfirmationModal(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50 flex items-center gap-1.5 shadow-2xs whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+              <span>Confirm (Sec 9)</span>
+            </button>
+
+            <button
+              onClick={() => setShowCompareModal(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 shadow-2xs whitespace-nowrap transition-colors cursor-pointer"
+              title="Compare Revisions"
+            >
+              <Split className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>Compare</span>
+            </button>
+
+            <button
+              disabled
+              title="Printing disabled by System Governance policy"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed flex items-center gap-1.5 whitespace-nowrap opacity-60"
+            >
+              <Printer className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>PDF</span>
+            </button>
+
+            <button
+              onClick={() => setShowNewRevisionModal(true)}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-black flex items-center gap-1.5 shadow-2xs whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>New Revision</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Integrated Revision Switcher Bar & Author Strip */}
+        <div className="p-3 sm:px-5 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1 font-mono shrink-0 mr-1">
+              <History className="w-3.5 h-3.5" />
+              <span>Revisions:</span>
+            </span>
+            {revisions.map((rev) => {
+              const isSelected = activeVersion === rev.version;
+              return (
+                <button
+                  key={rev.version}
+                  onClick={() => setActiveVersion(rev.version)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                    isSelected
+                      ? "bg-white text-slate-900 shadow-2xs border border-slate-200"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                  }`}
+                >
+                  <span className="font-mono">{rev.version}</span>
+                  <span className={`text-[10px] px-1 py-0.2 rounded font-sans font-semibold ${
+                    rev.status.includes("Active") ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
+                  }`}>
+                    {rev.status.includes("Active") ? "Active" : "Superseded"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-[11px] text-slate-500">
+            <span className="shrink-0">
+              Author: <strong className="text-slate-800 font-medium">{currentProp.author.split("(")[0].trim()}</strong>
+            </span>
+            <span className="hidden sm:inline font-mono text-slate-400 shrink-0">•</span>
+            <span className="leading-snug text-slate-600" title={currentProp.reason}>
+              <strong className="text-slate-700">Reason:</strong> {currentProp.reason}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Engineered bill of materials, statutory taxes, payment gates, generation model, and audit revisions
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={() => setShowConfirmationModal(true)}
-            className="apple-button px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 flex items-center space-x-1.5 shadow-sm"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-white" />
-            <span>Customer Confirmation (Sec 9)</span>
-          </button>
-
-          <button
-            onClick={() => setShowCompareModal(true)}
-            className="apple-button px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center space-x-1.5 shadow-2xs"
-            title="Compare Revisions"
-          >
-            <Split className="w-3.5 h-3.5 text-slate-500" />
-            <span>Compare Versions</span>
-          </button>
-
-          <button
-            disabled
-            title="Printing disabled by System Governance policy"
-            className="apple-button px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed flex items-center space-x-1.5 shadow-none opacity-60"
-          >
-            <Printer className="w-3.5 h-3.5 text-slate-400" />
-            <span>Proposal PDF (Disabled)</span>
-          </button>
-
-          <button
-            onClick={() => setShowNewRevisionModal(true)}
-            className="apple-button px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-black flex items-center space-x-1.5 shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Proposal Revision</span>
-          </button>
         </div>
       </div>
 
-      {/* Revision Switcher Bar */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-1">
-        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center space-x-1 mr-1">
-          <History className="w-3.5 h-3.5" />
-          <span>Revisions:</span>
-        </span>
-        {revisions.map((rev) => {
-          const isSelected = activeVersion === rev.version;
-          return (
+      {/* Toast Notification */}
+      {dispatchToast && (
+        <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between shadow-xs transition-all">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{dispatchToast}</span>
+          </div>
+          <button onClick={() => setDispatchToast(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Manual Proposal Document Attachment & 1-Click Client Dispatch Strip */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 shrink-0 mt-0.5">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap mt-2.5">
+                <span className="text-xs font-bold text-slate-900">
+                  Official Proposal Document:
+                </span>
+                <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded flex items-center gap-1">
+                  <span>{currentProp.fileName || `Proposal_${project?.id || "NIRT-PROJ"}_${activeVersion}.pdf`}</span>
+                </span>
+                <span className="text-[11px] text-slate-500 font-mono">
+                  {currentProp.fileSize || "3.1 MB"}
+                </span>
+                {currentProp.fileUploadedAt && (
+                  <span className="text-[11px] text-slate-400">
+                    • Uploaded: {currentProp.fileUploadedAt}
+                  </span>
+                )}
+              </div>
+              
+            </div>
+          </div>
+
+          {/* Action Buttons: Upload Manual Document, Send via WhatsApp, Send via Email */}
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0 w-full lg:w-auto">
+            {/* Upload Button */}
+            <label className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer transition-colors w-full sm:w-auto">
+              <Upload className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>Upload Proposal (PDF/Word)</span>
+              <input 
+                type="file" 
+                accept=".pdf,.doc,.docx" 
+                className="hidden" 
+                onChange={handleProposalFileUpload} 
+              />
+            </label>
+
+            {/* Send via WhatsApp */}
             <button
-              key={rev.version}
-              onClick={() => setActiveVersion(rev.version)}
-              className={`apple-button px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 ${
-                isSelected
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
+              type="button"
+              onClick={handleSendWhatsApp}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer w-full sm:w-auto"
+              title="Dispatch Proposal summary and document reference directly to Customer WhatsApp"
             >
-              <span>{rev.version}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                rev.status.includes("Active") ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-600"
-              }`}>
-                {rev.status.includes("Active") ? "Active" : "Superseded"}
-              </span>
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              <span>Send WhatsApp</span>
             </button>
-          );
-        })}
-      </div>
 
-      {/* Revision Meta Audit Card */}
-      <div className="bg-slate-50 rounded-2xl border border-slate-200/90 p-4 text-xs space-y-1.5">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center text-slate-600 gap-1">
-          <span>Author: <strong className="text-slate-900">{currentProp.author}</strong></span>
-          <span className="font-mono text-slate-400">{currentProp.date}</span>
+            {/* Send via Email */}
+            <button
+              type="button"
+              onClick={handleSendEmail}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer w-full sm:w-auto"
+              title="Draft Proposal email to client with project quotation details"
+            >
+              <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>Send Email</span>
+            </button>
+          </div>
         </div>
-        <div className="text-slate-700">
-          <strong className="text-slate-900">Mandatory Reason for Revision: </strong>
-          {currentProp.reason}
+
+        {/* Dispatch History Strip */}
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              Client Delivery Status:
+            </span>
+            {currentProp.dispatchedVia && currentProp.dispatchedVia.length > 0 ? (
+              currentProp.dispatchedVia.map((ch) => (
+                <span
+                  key={ch}
+                  className={`px-2 py-0.5 rounded-md font-semibold text-[11px] flex items-center gap-1 border ${
+                    ch === "WhatsApp"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-blue-50 text-blue-700 border-blue-200"
+                  }`}
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>Delivered via {ch}</span>
+                </span>
+              ))
+            ) : (
+              <span className="text-slate-400 font-medium italic text-[11px]">
+                Not yet dispatched for {activeVersion}
+              </span>
+            )}
+            {currentProp.lastDispatchedAt && (
+              <span className="text-slate-400 text-[11px]">
+                (Last: {currentProp.lastDispatchedAt})
+              </span>
+            )}
+          </div>
+
+          <div className="text-[11px] text-slate-500 font-medium">
+            Satisfies Bigin Mandatory Gate: <strong className="text-slate-800">Quotation Sent (Stage 06)</strong>
+          </div>
         </div>
       </div>
 
@@ -345,87 +621,98 @@ export default function ProposalManager({ project, onProposalUpdate }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         
         {/* Left Column: Technical Bill of Materials (BOM) */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-4 shadow-xs">
-          <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-100 pb-3">
+        <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-4 shadow-2xs">
+          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-300 pb-3">
             <Shield className="w-4 h-4 text-blue-600" />
             <span>1. Technical Specifications & Engineered BOM</span>
           </h4>
 
-          <div className="divide-y divide-slate-100 text-xs">
-            <div className="py-2.5 flex justify-between items-center">
-              <span className="text-slate-500">1. Proposed System Capacity</span>
-              <strong className="text-slate-900 font-mono text-sm">{currentProp.capacityKw} kWp Grid-Tied</strong>
+          <div className="divide-y divide-slate-400 text-xs">
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">1. Proposed Capacity</span>
+              <div className="text-slate-900 font-sans font-semibold text-sm">
+                <span className="font-mono font-bold">{currentProp.capacityKw} kWp</span> Grid-Tied
+              </div>
             </div>
 
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">2. Solar Modules</span>
-              <div className="text-right">
-                <strong className="text-slate-900 block">{currentProp.module?.make}</strong>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  {currentProp.module?.count} Panels × {currentProp.module?.wattage}Wp ({currentProp.module?.totalWp || currentProp.capacityKw * 1000} Wp)
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">2. Solar Modules</span>
+              <div className="space-y-0.5">
+                <strong className="text-slate-900 font-sans font-semibold block">{currentProp.module?.make}</strong>
+                <span className="text-[11px] text-slate-500 block">
+                  <span className="font-mono">{currentProp.module?.count}</span> Panels × <span className="font-mono">{currentProp.module?.wattage}Wp</span> (<span className="font-mono">{currentProp.module?.totalWp || currentProp.capacityKw * 1000} Wp</span>)
                 </span>
                 {currentProp.module?.warranty && (
-                  <span className="text-[10px] text-emerald-600 block">{currentProp.module?.warranty}</span>
+                  <span className="text-[11px] text-slate-500 block">{currentProp.module?.warranty}</span>
                 )}
               </div>
             </div>
 
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">3. Inverter</span>
-              <div className="text-right">
-                <strong className="text-slate-900 block">{currentProp.inverter?.make}</strong>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  {currentProp.inverter?.capacity} • {currentProp.inverter?.phase}
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">3. Inverter</span>
+              <div className="space-y-0.5">
+                <strong className="text-slate-900 font-sans font-semibold block">{currentProp.inverter?.make}</strong>
+                <span className="text-[11px] text-slate-500 block">
+                  <span className="font-mono">{currentProp.inverter?.capacity}</span> • {currentProp.inverter?.phase}
+                </span>
+                {currentProp.inverter?.warranty && (
+                  <span className="text-[11px] text-slate-500 block">{currentProp.inverter?.warranty}</span>
+                )}
+              </div>
+            </div>
+
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">4. MMS / Structure</span>
+              <div className="space-y-0.5">
+                <strong className="text-slate-900 font-sans font-semibold block">{currentProp.mms?.type}</strong>
+                <span className="text-[11px] text-slate-500 block">
+                  {currentProp.mms?.coating} • Rated <span className="font-mono">{currentProp.mms?.windRating}</span>
                 </span>
               </div>
             </div>
 
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">4. MMS / Structure</span>
-              <div className="text-right">
-                <strong className="text-slate-900 block">{currentProp.mms?.type}</strong>
-                <span className="text-[11px] text-slate-400 font-mono">
-                  {currentProp.mms?.coating} • Rated {currentProp.mms?.windRating}
-                </span>
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">5. DC Cables</span>
+              <div className="space-y-0.5">
+                <strong className="text-slate-900 font-sans font-semibold block">{currentProp.dcCables?.make}</strong>
+                <span className="text-[11px] text-slate-500 font-mono block">Length: {currentProp.dcCables?.lengthMeters}m</span>
               </div>
             </div>
 
-            <div className="py-2.5 flex justify-between items-center">
-              <span className="text-slate-500">5. DC Cables</span>
-              <strong className="text-slate-900 font-mono text-right">{currentProp.dcCables?.make} ({currentProp.dcCables?.lengthMeters}m)</strong>
-            </div>
-
-            <div className="py-2.5 flex justify-between items-center">
-              <span className="text-slate-500">6. AC Cables</span>
-              <strong className="text-slate-900 font-mono text-right">{currentProp.acCables?.make} ({currentProp.acCables?.lengthMeters}m)</strong>
-            </div>
-
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">7. Earthing Array</span>
-              <div className="text-right">
-                <strong className="text-slate-900 block">{currentProp.earthing?.pits}</strong>
-                <span className="text-[11px] text-emerald-600 font-mono font-bold">{currentProp.earthing?.resistance}</span>
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">6. AC Cables</span>
+              <div className="space-y-0.5">
+                <strong className="text-slate-900 font-sans font-semibold block">{currentProp.acCables?.make}</strong>
+                <span className="text-[11px] text-slate-500 font-mono block">Length: {currentProp.acCables?.lengthMeters}m</span>
               </div>
             </div>
 
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">8. Protection System</span>
-              <span className="text-slate-700 text-right max-w-xs">{currentProp.protection?.spd}</span>
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">7. Earthing Array</span>
+              <div className="space-y-0.5">
+                <strong className="text-slate-900 font-sans font-semibold block">{currentProp.earthing?.pits}</strong>
+                <span className="text-[11px] text-emerald-700 font-mono font-semibold block">{currentProp.earthing?.resistance}</span>
+              </div>
             </div>
 
-            <div className="py-2.5 flex justify-between items-center">
-              <span className="text-slate-500">9. Installation Charges</span>
-              <span className="font-mono text-slate-900 font-semibold">₹{(currentProp.installationCharges || 22000).toLocaleString("en-IN")}</span>
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">8. Protection System</span>
+              <span className="text-slate-800 font-sans font-medium">{currentProp.protection?.spd}</span>
             </div>
 
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">10. Civil Works</span>
-              <span className="text-slate-700 text-right max-w-xs">{currentProp.civilWorks?.base}</span>
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">9. Installation Charges</span>
+              <span className="font-mono text-slate-900 font-bold">₹{(currentProp.installationCharges || 22000).toLocaleString("en-IN")}</span>
             </div>
 
-            <div className="py-2.5 flex justify-between items-start">
-              <span className="text-slate-500">11. Other Components</span>
-              <span className="text-slate-700 text-right max-w-xs">{currentProp.otherComponents}</span>
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">10. Civil Works</span>
+              <span className="text-slate-800 font-sans font-medium">{currentProp.civilWorks?.base}</span>
+            </div>
+
+            <div className="py-2.5 flex items-start gap-4">
+              <span className="w-40 sm:w-44 shrink-0 text-slate-500 font-medium">11. Other Components</span>
+              <span className="text-slate-800 font-sans font-medium">{currentProp.otherComponents}</span>
             </div>
           </div>
         </div>
@@ -435,13 +722,13 @@ export default function ProposalManager({ project, onProposalUpdate }) {
           
           {/* Commercial Pricing & 80/10/10 Terms */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-4 shadow-xs">
-            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-100 pb-3">
-              <IndianRupee className="w-4 h-4 text-emerald-600" />
+            <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-300 pb-3">
+              <IndianRupee className="w-4 h-4 text-slate-500" />
               <span>2. Commercial Terms, GST & Subsidy (Items 12–16)</span>
             </h4>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex justify-between py-1 border-b border-slate-100">
+              <div className="flex justify-between py-1 border-b border-slate-400">
                 <span className="text-slate-600">Base Turnkey Plant Cost</span>
                 <span className="font-mono font-bold text-slate-900">₹{(currentProp.basePlantCost || 242000).toLocaleString("en-IN")}</span>
               </div>
@@ -451,7 +738,7 @@ export default function ProposalManager({ project, onProposalUpdate }) {
                 <span className="font-mono text-slate-900 font-semibold">₹{(currentProp.gstAmount || 33396).toLocaleString("en-IN")}</span>
               </div>
 
-              <div className="flex justify-between py-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="flex justify-between py-2.5">
                 <div>
                   <span className="font-extrabold text-slate-900 block text-xs">13. Total Project Value</span>
                   <span className="text-[10px] text-slate-400">Gross Turnkey Contract (Payable to NIRT)</span>
@@ -461,48 +748,56 @@ export default function ProposalManager({ project, onProposalUpdate }) {
                 </span>
               </div>
 
-              <div className="flex justify-between py-2 text-emerald-700 font-medium">
+              <div className="flex justify-between py-2 text-slate-700 font-medium">
                 <div>
-                  <span className="block font-bold">14. PM Surya Ghar Central DBT Subsidy</span>
-                  <span className="text-[10px] text-emerald-600">Disbursed to customer bank account post net-metering</span>
+                  <span className="block font-bold text-slate-900">14. PM Surya Ghar Central DBT Subsidy</span>
+                  <span className="text-[10px] text-slate-500 font-medium">Disbursed to customer bank account post net-metering</span>
                 </div>
                 <span className="font-mono font-bold text-sm text-emerald-700">- ₹{(currentProp.subsidy || 78000).toLocaleString("en-IN")}</span>
               </div>
 
-              <div className="flex justify-between py-3 bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200">
+              <div className="flex justify-between items-center py-3 text-white border-slate-900">
                 <div>
-                  <span className="font-black text-emerald-950 block text-sm">15. Customer Payable Amount</span>
-                  <span className="text-[10px] text-emerald-700">Net Effective Investment after DBT Subsidy</span>
+                  <span className="font-black text-black block text-sm">15. Customer Payable Amount</span>
+                  <span className="text-[10px] text-slate-400 font-medium">Net Effective Investment after DBT Subsidy</span>
                 </div>
-                <span className="font-mono font-black text-emerald-700 text-base sm:text-lg">
+                <span className="font-mono font-black text-black text-base sm:text-lg">
                   ₹{(currentProp.customerPayable || 197396).toLocaleString("en-IN")}
                 </span>
               </div>
             </div>
 
-            {/* 16. Payment Terms (Strict NIRT 80/10/10) */}
+            {/* 16. Payment Terms (Flexible Milestones: Min. 20% Initial Advance) */}
             <div className="mt-4 pt-3 border-t border-slate-100 space-y-2">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                16. NIRT Standard 80/10/10 Payment Terms
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  16. Flexible Milestone Payment Terms
+                </span>
+                <span className="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                  Min. 20% Initial Advance
+                </span>
+              </div>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="block text-[10px] text-slate-500 font-bold">80% Advance (Stage 07)</span>
+                  <span className="block text-[10px] text-slate-500 font-bold">1. Booking (Min. 20%)</span>
                   <strong className="font-mono text-slate-900 text-xs sm:text-sm">
-                    ₹{Math.round(currentProp.totalProjectValue * 0.8).toLocaleString("en-IN")}
+                    ₹{Math.round(currentProp.totalProjectValue * 0.2).toLocaleString("en-IN")}
                   </strong>
+                  <span className="block text-[9px] text-slate-400 mt-0.5">Booking & DISCOM Filing</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="block text-[10px] text-slate-500 font-bold">10% Dispatch (Stage 11)</span>
+                  <span className="block text-[10px] text-slate-500 font-bold">2. Dispatch (60%)</span>
                   <strong className="font-mono text-slate-900 text-xs sm:text-sm">
-                    ₹{Math.round(currentProp.totalProjectValue * 0.1).toLocaleString("en-IN")}
+                    ₹{Math.round(currentProp.totalProjectValue * 0.6).toLocaleString("en-IN")}
                   </strong>
+                  <span className="block text-[9px] text-slate-400 mt-0.5">Prior to Site Delivery</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="block text-[10px] text-slate-500 font-bold">10% Net Meter (Stage 18)</span>
+                  <span className="block text-[10px] text-slate-500 font-bold">3. Grid Sync (20%)</span>
                   <strong className="font-mono text-slate-900 text-xs sm:text-sm">
-                    ₹{Math.round(currentProp.totalProjectValue * 0.1).toLocaleString("en-IN")}
+                    ₹{Math.round(currentProp.totalProjectValue * 0.2).toLocaleString("en-IN")}
                   </strong>
+                  <span className="block text-[9px] text-slate-400 mt-0.5">Upon Net Meter Activation</span>
                 </div>
               </div>
             </div>
@@ -511,7 +806,7 @@ export default function ProposalManager({ project, onProposalUpdate }) {
           {/* 17, 18, 19. Generation Modeling & Payback Analytics */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-xs">
             <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-100 pb-3">
-              <Zap className="w-4 h-4 text-violet-600" />
+              {/* <Zap className="w-4 h-4 text-violet-600" /> */}
               <span>3. Generation Modeling & Payback Analytics (Items 17–19)</span>
             </h4>
 

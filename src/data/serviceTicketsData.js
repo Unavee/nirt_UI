@@ -17,9 +17,36 @@ export const TICKET_STAGES = [
   { id: "assignment", stepNumber: 2, label: "2. Technician Assignment", shortLabel: "Assignment", color: "blue", desc: "Assigned to O&M Field Lead with SLA commitment" },
   { id: "action", stepNumber: 3, label: "3. Action & Field Diagnostics", shortLabel: "Action", color: "indigo", desc: "On-site inspection, multimeter testing & spare parts dispatch" },
   { id: "resolution", stepNumber: 4, label: "4. Resolution Implemented", shortLabel: "Resolution", color: "violet", desc: "Technical fix applied, root cause verified and test passed" },
-  { id: "customer_confirmation", stepNumber: 5, label: "5. Customer Confirmation", shortLabel: "Confirmation", color: "emerald", desc: "Customer digital sign-off / OTP verification" },
-  { id: "closure", stepNumber: 6, label: "6. Closed & Archived", shortLabel: "Closure", color: "slate", desc: "Ticket closed with customer satisfaction audit" }
+  { id: "closure", stepNumber: 5, label: "5. Closed & Archived", shortLabel: "Closure", color: "slate", desc: "Ticket closed with customer satisfaction audit" }
 ];
+
+// Customer Support Ticket SLA Defaults (Days and Hours)
+export const DEFAULT_SUPPORT_SLA_CONFIG = [
+  { priority: "Critical", days: 0, hours: 4, desc: "Grid tripping, inverter fault code E014, zero daytime generation", color: "rose" },
+  { priority: "High", days: 1, hours: 0, desc: "TANGEDCO bidirectional net meter zero export, >30% generation dip", color: "amber" },
+  { priority: "Medium", days: 2, hours: 0, desc: "Single string bypass fault, datalogger offline, MC4 loose connection", color: "blue" },
+  { priority: "Low", days: 3, hours: 12, desc: "Routine cleaning, scheduled earthing check, customer portal queries", color: "slate" }
+];
+
+export const getSupportSlaConfig = () => {
+  try {
+    const saved = localStorage.getItem("nirt_settings_support_sla");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return DEFAULT_SUPPORT_SLA_CONFIG;
+};
+
+export const formatSlaDaysHours = (days, hours) => {
+  const d = parseInt(days, 10) || 0;
+  const h = parseInt(hours, 10) || 0;
+  if (d === 0 && h === 0) return "Immediate";
+  if (d === 0) return `${h}h`;
+  if (h === 0) return `${d}d`;
+  return `${d}d ${h}h`;
+};
 
 export const INITIAL_SERVICE_TICKETS = [
   {
@@ -137,11 +164,11 @@ export const INITIAL_SERVICE_TICKETS = [
     title: "Waaree 540W Panel Micro-crack Inspection Claim",
     description: "Thermal scan photo showed potential hotspot on panel #3 after lightning thunderstorm.",
     priority: "High",
-    stage: "customer_confirmation",
+    stage: "resolution",
     assignedTechnician: "M. Saravanan (EPC Lead)",
     createdDate: "02 Nov 2026, 11:00 IST",
     targetResolutionDate: "05 Nov 2026, 18:00 IST",
-    slaStatus: "Awaiting Sign-off",
+    slaStatus: "Resolution Complete",
     actionNotes: "EL camera inspection performed. Replaced panel with spare Waaree 540W from warehouse. Dispatched RMA ticket to Waaree OEM.",
     resolutionDetails: "New panel installed, serial #WAR-2026-8812. Tested IV curve passed.",
     customerSignOff: null,

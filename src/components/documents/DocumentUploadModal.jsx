@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X, UploadCloud, FileText, CheckCircle2, AlertCircle, ArrowUpRight } from "lucide-react";
+import Portal from "@/components/Portal";
 import { DOCUMENT_CATEGORIES } from "../../data/projectDocumentsData";
 
 export default function DocumentUploadModal({
@@ -154,8 +155,9 @@ export default function DocumentUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col">
+    <Portal>
+      <div className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden max-h-[92vh] flex flex-col relative z-10">
         {/* Modal Header */}
         <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
           <div className="flex items-center gap-3">
@@ -340,7 +342,7 @@ export default function DocumentUploadModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-lg shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <span>Archiving...</span>
@@ -355,5 +357,6 @@ export default function DocumentUploadModal({
         </form>
       </div>
     </div>
-  );
+  </Portal>
+);
 }

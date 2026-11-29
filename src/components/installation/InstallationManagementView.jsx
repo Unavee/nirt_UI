@@ -62,7 +62,7 @@ export default function InstallationManagementView({
       case "in_progress":
         return {
           bg: "bg-blue-50 text-blue-800 border-blue-200",
-          icon: <Clock className="w-3.5 h-3.5 text-blue-600 animate-spin" />,
+          icon: <Clock className="w-3.5 h-3.5 text-blue-600 " />,
           label: "In Progress"
         };
       case "pending_inspection":
@@ -111,7 +111,7 @@ export default function InstallationManagementView({
                 <span>{overallBadge.label.toUpperCase()}</span>
               </span>
               <span className="text-xs font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
-                ☀️ {installationData.weatherConditions || "Clear Rooftop Weather"}
+                 {installationData.weatherConditions || "Clear Rooftop Weather"}
               </span>
             </div>
             <h1 className="text-xl font-bold text-slate-900">
@@ -122,7 +122,7 @@ export default function InstallationManagementView({
               <span>•</span>
               <span>Capacity: <strong className="text-blue-700">{installationData.systemCapacity}</strong></span>
               <span>•</span>
-              <span className="truncate max-w-sm">📍 {installationData.siteAddress}</span>
+              <span className="truncate max-w-sm"> {installationData.siteAddress}</span>
             </p>
           </div>
 
@@ -516,7 +516,7 @@ export default function InstallationManagementView({
                   {photo.category}
                 </div>
                 <div className="absolute bottom-2 left-2 right-2 bg-slate-900/80 backdrop-blur-xs text-white text-[9px] font-mono px-2 py-1 rounded truncate">
-                  📍 {photo.geoCoordinates}
+                   {photo.geoCoordinates}
                 </div>
               </div>
               <div className="p-3 flex-1 flex flex-col justify-between">
@@ -572,7 +572,7 @@ export default function InstallationManagementView({
         </div>
 
         {/* Completion Remarks */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 flex flex-col justify-between">
+        {/* <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 flex flex-col justify-between">
           <div>
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 mb-3">
               <FileText className="w-4 h-4 text-emerald-600" />
@@ -598,7 +598,7 @@ export default function InstallationManagementView({
               <span>View Official Certificate</span>
             </button>
           </div>
-        </div>
+        </div> */}
       </div>
     </div>
   );

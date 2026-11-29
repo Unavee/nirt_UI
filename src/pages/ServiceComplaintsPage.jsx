@@ -8,7 +8,9 @@ import {
 import { 
   COMPLAINT_CATEGORIES, 
   TICKET_STAGES, 
-  INITIAL_SERVICE_TICKETS 
+  INITIAL_SERVICE_TICKETS,
+  getSupportSlaConfig,
+  formatSlaDaysHours
 } from "@/data/serviceTicketsData";
 import ComplaintTicketModal from "@/components/service/ComplaintTicketModal";
 import TicketLifecycleModal from "@/components/service/TicketLifecycleModal";
@@ -18,32 +20,63 @@ export default function ServiceComplaintsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedCircle, setSelectedCircle] = useState("all");
-  const [viewMode, setViewMode] = useState("kanban"); // "kanban" | "table"
+  const [selectedPriority, setSelectedPriority] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState("all"); // "all" | "active" | "closed"
+  const [assignmentFilter, setAssignmentFilter] = useState("all"); // "all" | "assigned" | "unassigned"
+  const [viewMode, setViewMode] = useState("table"); // "table" (default) | "kanban" (secondary)
+  const [sortByUrgency, setSortByUrgency] = useState(true);
 
   // Modals state
   const [isNewTicketOpen, setIsNewTicketOpen] = useState(false);
   const [selectedTicketForLifecycle, setSelectedTicketForLifecycle] = useState(null);
 
+  // Assignment check helper
+  const isTicketAssigned = (t) => t.assignedTechnician && t.assignedTechnician !== "Unassigned" && t.stage !== "complaint";
+
   // Stats calculation
   const totalActive = tickets.filter(t => t.stage !== "closure").length;
+  const closedCount = tickets.filter(t => t.stage === "closure").length;
   const criticalCount = tickets.filter(t => t.priority === "Critical" && t.stage !== "closure").length;
   const inActionCount = tickets.filter(t => t.stage === "action").length;
-  const pendingSignoffCount = tickets.filter(t => t.stage === "customer_confirmation").length;
+  const resolvedCount = tickets.filter(t => t.stage === "resolution").length;
   const warrantyClaimsCount = tickets.filter(t => t.category === "warranty").length;
+  const unassignedCount = tickets.filter(t => !isTicketAssigned(t) && t.stage !== "closure").length;
+  const assignedCount = tickets.filter(t => isTicketAssigned(t)).length;
 
-  // Filtered tickets
-  const filteredTickets = tickets.filter(t => {
-    const matchesQuery = 
-      t.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.projectId.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    const matchesCategory = selectedCategory === "all" || t.category === selectedCategory;
-    const matchesCircle = selectedCircle === "all" || t.branch.toLowerCase().includes(selectedCircle.toLowerCase());
+  // Filtered & sorted tickets (Critical & near-SLA tickets float to top)
+  const filteredTickets = tickets
+    .filter(t => {
+      const matchesQuery = 
+        t.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.projectId.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchesCategory = selectedCategory === "all" || t.category === selectedCategory;
+      const matchesCircle = selectedCircle === "all" || t.branch.toLowerCase().includes(selectedCircle.toLowerCase());
+      const matchesPriority = selectedPriority === "all" || t.priority.toLowerCase() === selectedPriority.toLowerCase();
+      const matchesStatus = 
+        selectedStatus === "all" ? true :
+        selectedStatus === "active" ? t.stage !== "closure" :
+        selectedStatus === "closed" ? t.stage === "closure" : true;
+      const matchesAssignment =
+        assignmentFilter === "all" ? true :
+        assignmentFilter === "assigned" ? isTicketAssigned(t) :
+        assignmentFilter === "unassigned" ? !isTicketAssigned(t) : true;
 
-    return matchesQuery && matchesCategory && matchesCircle;
-  });
+      return matchesQuery && matchesCategory && matchesCircle && matchesPriority && matchesStatus && matchesAssignment;
+    })
+    .sort((a, b) => {
+      if (!sortByUrgency) return 0;
+      const stageWeight = (t) => (t.stage === "closure" ? 100 : 0);
+      const priorityWeight = (t) => {
+        if (t.priority === "Critical") return 1;
+        if (t.priority === "High") return 2;
+        if (t.priority === "Medium") return 3;
+        return 4;
+      };
+      return (stageWeight(a) + priorityWeight(a)) - (stageWeight(b) + priorityWeight(b));
+    });
 
   const handleAddNewTicket = (newTkt) => {
     setTickets([newTkt, ...tickets]);
@@ -54,19 +87,52 @@ export default function ServiceComplaintsPage() {
     setSelectedTicketForLifecycle(updatedTkt);
   };
 
+  const categoryShortLabels = {
+    generation: "Generation",
+    inverter: "Inverter",
+    module: "Module",
+    net_metering: "Net Meter",
+    warranty: "Warranty",
+    maintenance: "Maintenance",
+    general_service: "Service"
+  };
+
+  const getSlaChip = (ticket) => {
+    if (ticket.stage === "closure") {
+      return { label: "Closed", style: "bg-slate-100 text-slate-500 border-slate-200" };
+    }
+    if (ticket.stage === "resolution") {
+      return { label: "Resolved (Ready to Close)", style: "bg-emerald-50 text-emerald-700 border-emerald-200 font-bold" };
+    }
+    if (ticket.priority === "Critical") {
+      return { label: "0d 4h left", style: "bg-rose-50 text-rose-700 border-rose-200 font-bold animate-pulse" };
+    }
+    if (ticket.priority === "High") {
+      return { 
+        label: "0d 18h left", 
+        style: "bg-amber-50 text-amber-800 border-amber-200 font-bold" 
+      };
+    }
+    if (ticket.priority === "Medium") {
+      return { 
+        label: "1d 12h left", 
+        style: "bg-blue-50 text-blue-700 border-blue-200 font-medium" 
+      };
+    }
+    return { label: "3d 08h left", style: "bg-slate-50 text-slate-600 border-slate-200" };
+  };
+
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-1 pb-8">
       
       {/* Top Header with Slim Inline Metrics Bar */}
-      <div className="glass-surface p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-4 sm:p-5 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 font-mono">
-              Section 35 • Customer Service
-            </span>
             <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 font-mono">
-              O&M Desk
+              Customer Service
             </span>
+    
           </div>
           <h1 className="text-xl font-bold text-slate-900 tracking-tight mt-1">
             Customer Service & Complaint Management
@@ -74,32 +140,61 @@ export default function ServiceComplaintsPage() {
 
           {/* Slim Horizontal Text Status Bar (Replaces 5 tall boxes) */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs font-mono">
-            <span className="text-slate-600">
+            <button
+              onClick={() => setSelectedPriority("all")}
+              className={`hover:underline cursor-pointer text-slate-600 ${selectedPriority === "all" ? "font-bold text-slate-900" : ""}`}
+            >
               Active: <strong className="text-slate-900 font-bold">{totalActive}</strong>
-            </span>
+            </button>
             <span className="text-slate-300">|</span>
-            <span className="text-rose-600">
+            <button
+              onClick={() => setSelectedPriority(prev => prev === "Critical" ? "all" : "Critical")}
+              className={`hover:underline cursor-pointer text-rose-600 transition-colors ${
+                selectedPriority === "Critical" ? "bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded font-bold" : ""
+              }`}
+              title="Click to toggle Critical priority filter"
+            >
               Critical: <strong className="text-rose-700 font-bold">{criticalCount}</strong>
-            </span>
+            </button>
             <span className="text-slate-300">|</span>
             <span className="text-indigo-600">
               In Field: <strong className="text-indigo-700 font-bold">{inActionCount}</strong>
             </span>
             <span className="text-slate-300">|</span>
             <span className="text-emerald-600">
-              Pending Sign-off: <strong className="text-emerald-700 font-bold">{pendingSignoffCount}</strong>
+              Resolved: <strong className="text-emerald-700 font-bold">{resolvedCount}</strong>
             </span>
             <span className="text-slate-300">|</span>
             <span className="text-slate-500">
               Warranty: <strong className="text-slate-700 font-bold">{warrantyClaimsCount}</strong>
             </span>
+            <span className="text-slate-300">|</span>
+            <button
+              onClick={() => setSelectedStatus(prev => prev === "closed" ? "all" : "closed")}
+              className={`hover:underline cursor-pointer transition-colors ${
+                selectedStatus === "closed" ? "bg-slate-200 text-slate-900 px-1.5 py-0.5 rounded font-bold" : "text-slate-600"
+              }`}
+              title="Click to view Closed & Archived tickets"
+            >
+              Closed: <strong className="text-slate-900 font-bold">{closedCount}</strong>
+            </button>
+            <span className="text-slate-300">|</span>
+            <button
+              onClick={() => setAssignmentFilter(prev => prev === "unassigned" ? "all" : "unassigned")}
+              className={`hover:underline cursor-pointer transition-colors ${
+                assignmentFilter === "unassigned" ? "bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold" : "text-amber-800"
+              }`}
+              title="Click to view Unassigned tickets"
+            >
+              Unassigned: <strong className="text-amber-900 font-bold">{unassignedCount}</strong>
+            </button>
           </div>
         </div>
 
         <div className="flex items-center space-x-2.5">
           <button
             onClick={() => setIsNewTicketOpen(true)}
-            className="apple-button px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm flex items-center space-x-2 whitespace-nowrap"
+            className="apple-button px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 shadow-sm flex items-center space-x-2 whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4 text-emerald-400" />
             <span>Raise Service Ticket</span>
@@ -111,7 +206,7 @@ export default function ServiceComplaintsPage() {
       <div className="glass-surface p-3 sm:p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
         
         {/* Search */}
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full md:w-96">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
@@ -122,12 +217,67 @@ export default function ServiceComplaintsPage() {
           />
         </div>
 
-        {/* Dropdown Filters */}
+        {/* Dropdown Filters & Assignment Toggle */}
         <div className="flex items-center space-x-2 w-full md:w-auto overflow-x-auto justify-end">
+          {/* Assignment Segmented Toggle (All / Assigned / Unassigned) */}
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs shrink-0">
+            <button
+              type="button"
+              onClick={() => setAssignmentFilter("all")}
+              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                assignmentFilter === "all" ? "bg-white text-slate-900 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              All
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssignmentFilter("assigned")}
+              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                assignmentFilter === "assigned" ? "bg-white text-slate-900 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              Assigned ({assignedCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssignmentFilter("unassigned")}
+              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                assignmentFilter === "unassigned" ? "bg-white text-amber-900 shadow-2xs font-bold border border-amber-300" : "text-slate-500 hover:text-slate-900"
+              }`}
+            >
+              Unassigned ({unassignedCount})
+            </button>
+          </div>
+
+          {/* Status Filter (Active / Closed / All) */}
+          <select
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Statuses ({tickets.length})</option>
+            <option value="active">Active Only ({totalActive})</option>
+            <option value="closed">Closed & Archived ({closedCount})</option>
+          </select>
+
+          {/* Clean Priority Filter (No Emojis) */}
+          <select
+            value={selectedPriority}
+            onChange={(e) => setSelectedPriority(e.target.value)}
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Priorities</option>
+            <option value="Critical">Critical (0d 4h SLA)</option>
+            <option value="High">High (1d 0h SLA)</option>
+            <option value="Medium">Medium (2d 0h SLA)</option>
+            <option value="Low">Low (3d 12h SLA)</option>
+          </select>
+
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none"
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none cursor-pointer"
           >
             <option value="all">All 7 Categories</option>
             {COMPLAINT_CATEGORIES.map(c => (
@@ -138,7 +288,7 @@ export default function ServiceComplaintsPage() {
           <select
             value={selectedCircle}
             onChange={(e) => setSelectedCircle(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none"
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none cursor-pointer"
           >
             <option value="all">All Circles</option>
             <option value="salem">Salem Circle</option>
@@ -153,7 +303,7 @@ export default function ServiceComplaintsPage() {
               className={`p-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1 ${
                 viewMode === "kanban" ? "bg-white text-slate-900 shadow-2xs font-bold" : "text-slate-500 hover:text-slate-900"
               }`}
-              title="6-Stage Kanban Board"
+              title="5-Stage Kanban Board"
             >
               <Kanban className="w-3.5 h-3.5" />
             </button>
@@ -171,36 +321,41 @@ export default function ServiceComplaintsPage() {
 
       </div>
 
-      {/* VIEW 1: 6-STAGE NARROW KANBAN BOARD */}
+      {/* VIEW 1: 5-STAGE KANBAN BOARD */}
       {viewMode === "kanban" ? (
-        <div className="overflow-x-auto pb-4">
-          <div className="flex space-x-3.5 min-w-[1200px]">
+        <div className="overflow-x-auto pb-4 -mx-1 px-1">
+          <div className="grid grid-cols-5 gap-3 min-w-[950px] xl:min-w-0 w-full">
             {TICKET_STAGES.map((stage, idx) => {
               const stageTickets = filteredTickets.filter(t => t.stage === stage.id);
 
               return (
-                <div key={stage.id} className="w-[280px] shrink-0 flex flex-col space-y-2.5">
+                <div 
+                  key={stage.id} 
+                  className="flex flex-col bg-slate-100/80 border border-slate-200/80 rounded-xl p-2.5 min-h-[65vh] space-y-2.5"
+                >
                   {/* Column Header */}
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs flex justify-between items-center">
-                    <div className="flex items-center space-x-2">
+                  <div className="p-2 rounded-lg bg-white border border-slate-200/80 shadow-2xs flex justify-between items-center">
+                    <div className="flex items-center space-x-1.5 truncate">
                       <span className="text-[10px] font-mono font-bold text-slate-400">0{idx + 1}</span>
-                      <h3 className="font-bold text-slate-900 text-xs">{stage.shortLabel}</h3>
+                      <h3 className="font-bold text-slate-900 text-xs truncate">{stage.shortLabel}</h3>
                     </div>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-slate-100 text-slate-700 border border-slate-200">
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-bold font-mono bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
                       {stageTickets.length}
                     </span>
                   </div>
 
                   {/* Cards Lane */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-2.5 flex-1">
                     {stageTickets.map((ticket) => {
-                      // Priority Left Border Color
+                      // Reserve colored left border strictly for Critical (red) and High (amber)
                       const priorityBorder =
                         ticket.priority === "Critical"
                           ? "border-l-4 border-l-rose-500"
                           : ticket.priority === "High"
                           ? "border-l-4 border-l-amber-500"
-                          : "border-l-4 border-l-blue-500";
+                          : "border-l border-slate-200/80";
+
+                      const slaChip = getSlaChip(ticket);
 
                       // Initials for avatar
                       const initials = ticket.assignedTechnician
@@ -222,13 +377,13 @@ export default function ServiceComplaintsPage() {
                             <span className="font-bold text-slate-600 group-hover:text-blue-700 transition-colors">
                               {ticket.id}
                             </span>
-                            <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-semibold text-[9px] truncate max-w-[110px]">
-                              {ticket.categoryLabel?.split(" ")[0]}
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[9px] truncate max-w-[110px] border border-slate-200/60">
+                              {categoryShortLabels[ticket.category] || ticket.categoryLabel?.split(" Issues")[0] || ticket.category}
                             </span>
                           </div>
 
-                          {/* Title */}
-                          <h4 className="font-semibold text-slate-900 text-xs leading-snug group-hover:text-blue-600 transition-colors line-clamp-2">
+                          {/* Title - line-clamp-2 min-h-[2.5rem] for consistent baseline */}
+                          <h4 className="font-semibold text-slate-900 text-xs leading-snug group-hover:text-blue-600 transition-colors line-clamp-2 min-h-[2.5rem]">
                             {ticket.title}
                           </h4>
 
@@ -237,26 +392,37 @@ export default function ServiceComplaintsPage() {
                             {ticket.customerName} • <span className="font-mono text-[10px] text-slate-400">{ticket.branch}</span>
                           </div>
 
-                          {/* Footer: Plant ID & Assignee Avatar */}
+                          {/* Footer: Plant ID & SLA Chip + Assignee Avatar */}
                           <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                            <span className="text-[10px] font-mono text-slate-400">
-                              {ticket.projectId}
-                            </span>
-
-                            {/* Assignee Avatar Circle in Bottom Right */}
-                            <div
-                              className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-700 shadow-2xs group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors"
-                              title={`Assigned Lead: ${ticket.assignedTechnician}`}
-                            >
-                              {initials}
+                            <div className="flex items-center gap-1.5 truncate mr-1">
+                              <span className="text-[10px] font-mono text-slate-500 font-semibold">
+                                {ticket.projectId}
+                              </span>
+                              <span className={`text-[9px] font-mono px-1.5 py-0.5 rounded border whitespace-nowrap ${slaChip.style}`}>
+                                {slaChip.label}
+                              </span>
                             </div>
+
+                            {/* Assignee Avatar Circle or Unassigned Badge */}
+                            {!isTicketAssigned(ticket) ? (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-300 shrink-0">
+                                Unassigned
+                              </span>
+                            ) : (
+                              <div
+                                className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-700 shadow-2xs group-hover:bg-blue-50 group-hover:text-blue-700 group-hover:border-blue-200 transition-colors shrink-0"
+                                title={`Assigned Lead: ${ticket.assignedTechnician}`}
+                              >
+                                {initials}
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
                     })}
 
                     {stageTickets.length === 0 && (
-                      <div className="p-5 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 text-xs">
+                      <div className="h-28 rounded-lg border border-dashed border-slate-200/80 flex items-center justify-center text-slate-400 text-xs font-medium">
                         No tickets
                       </div>
                     )}
@@ -267,75 +433,125 @@ export default function ServiceComplaintsPage() {
           </div>
         </div>
       ) : (
-        /* VIEW 2: TABULAR REGISTRY */
-        <div className="glass-surface rounded-3xl border border-slate-200/80 overflow-hidden shadow-xs">
+        <div className="glass-surface rounded-xl border border-slate-200/80 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[1000px]">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/60 text-slate-400 uppercase tracking-wider text-[10px] font-bold">
-                  <th className="py-3 px-4">Ticket ID</th>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500 uppercase tracking-wider text-[10px] font-bold">
+                  <th className="py-3 px-4">Ticket ID & Headline</th>
                   <th className="py-3 px-4">Customer & Plant</th>
                   <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Issue Summary</th>
-                  <th className="py-3 px-4">Current Stage (1-6)</th>
-                  <th className="py-3 px-4">Assigned Lead</th>
+                  <th className="py-3 px-4">Stage</th>
                   <th className="py-3 px-4">Priority</th>
+                  <th 
+                    className="py-3 px-4 cursor-pointer hover:text-slate-900 transition-colors"
+                    onClick={() => setSortByUrgency(!sortByUrgency)}
+                    title="Click to toggle SLA Urgency sorting"
+                  >
+                    <span className="flex items-center gap-1">
+                      <span>SLA Countdown</span>
+                      <span className="text-[9px] text-blue-600 font-mono">↕</span>
+                    </span>
+                  </th>
+                  <th className="py-3 px-4">Assignee</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-medium">
-                {filteredTickets.map(ticket => (
-                  <tr key={ticket.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-blue-700">
-                      {ticket.id}
-                    </td>
+                {filteredTickets.map(ticket => {
+                  const slaChip = getSlaChip(ticket);
+                  const stageIndex = TICKET_STAGES.findIndex(s => s.id === ticket.stage);
+                  const stageObj = TICKET_STAGES[stageIndex] || TICKET_STAGES[0];
+                  const initials = ticket.assignedTechnician
+                    .split(" ")
+                    .map(n => n[0])
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase();
 
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900">{ticket.customerName}</div>
-                      <div className="text-[10px] font-mono text-slate-500">{ticket.projectId} • {ticket.branch}</div>
-                    </td>
+                  return (
+                    <tr 
+                      key={ticket.id} 
+                      onClick={() => setSelectedTicketForLifecycle(ticket)}
+                      className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                    >
+                      {/* Ticket ID & Headline */}
+                      <td className="py-3.5 px-4 max-w-[280px]">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-blue-700 text-xs group-hover:underline">
+                            {ticket.id}
+                          </span>
+                        </div>
+                        <div className="font-semibold text-slate-900 text-xs truncate mt-0.5 leading-snug">
+                          {ticket.title}
+                        </div>
+                      </td>
 
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-slate-100 text-slate-800 border border-slate-200">
-                        {ticket.categoryLabel}
-                      </span>
-                    </td>
+                      {/* Customer & Plant */}
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-slate-900 text-xs">{ticket.customerName}</div>
+                        <div className="text-[10px] font-mono text-slate-500">{ticket.projectId} • {ticket.branch}</div>
+                      </td>
 
-                    <td className="py-3.5 px-4 max-w-[280px]">
-                      <div className="font-semibold text-slate-800 text-xs truncate">{ticket.title}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{ticket.description}</div>
-                    </td>
+                      {/* Category */}
+                      <td className="py-3.5 px-4">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-slate-100 text-slate-800 border border-slate-200/80 whitespace-nowrap">
+                          {categoryShortLabels[ticket.category] || ticket.categoryLabel?.split(" Issues")[0] || ticket.category}
+                        </span>
+                      </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-blue-50 text-blue-700 border border-blue-200">
-                        {ticket.stage.toUpperCase()}
-                      </span>
-                    </td>
+                      {/* Stage (01-06) */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold font-mono bg-slate-100 text-slate-700 border border-slate-200">
+                          0{stageIndex + 1} {stageObj.shortLabel}
+                        </span>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-slate-700 font-semibold">
-                      {ticket.assignedTechnician}
-                    </td>
+                      {/* Priority */}
+                      <td className="py-3.5 px-4">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
+                          ticket.priority === "Critical" ? "bg-rose-100 text-rose-800 border border-rose-300"
+                            : ticket.priority === "High" ? "bg-amber-50 text-amber-800 border border-amber-300"
+                            : "bg-slate-100 text-slate-700 border border-slate-200"
+                        }`}>
+                          {ticket.priority}
+                        </span>
+                      </td>
 
-                    <td className="py-3.5 px-4">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                        ticket.priority === "Critical" ? "bg-rose-100 text-rose-800 border border-rose-300"
-                          : ticket.priority === "High" ? "bg-rose-50 text-rose-700 border border-rose-200"
-                          : "bg-blue-50 text-blue-700 border border-blue-200"
-                      }`}>
-                        {ticket.priority}
-                      </span>
-                    </td>
+                      {/* SLA Countdown */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${slaChip.style}`}>
+                          {slaChip.label}
+                        </span>
+                      </td>
 
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => setSelectedTicketForLifecycle(ticket)}
-                        className="apple-button px-3 py-1 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-900 hover:text-white shadow-2xs"
-                      >
-                        Manage
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      {/* Assignee */}
+                      <td className="py-3.5 px-4 text-slate-700">
+                        {!isTicketAssigned(ticket) ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-amber-50 text-amber-800 border border-amber-300 inline-block">
+                            Unassigned
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div className="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[9px] font-bold text-slate-700 shrink-0">
+                              {initials}
+                            </div>
+                            <span className="truncate max-w-[130px] text-xs font-medium">{ticket.assignedTechnician.split(" (")[0]}</span>
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Action */}
+                      <td className="py-3.5 px-4 text-right">
+                        <span className="text-xs font-semibold text-blue-700 group-hover:text-blue-900 group-hover:underline inline-flex items-center gap-1">
+                          <span>Inspect</span>
+                          <span className="text-[10px]">&rarr;</span>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

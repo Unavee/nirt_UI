@@ -259,7 +259,7 @@ export default function MobileFieldHub() {
               }`}
               title="Refresh GPS Coordinates"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingGps ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingGps ? "" : ""}`} />
             </button>
           </div>
         </div>

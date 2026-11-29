@@ -124,7 +124,7 @@ export default function ProcurementView({
         <div>
           <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
             <span>Filter by Material Category (12 Major Solar Items)</span>
-            <span className="text-slate-400 font-normal">Section 14 Material Classification</span>
+            
           </div>
 
           <div className="flex gap-2 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

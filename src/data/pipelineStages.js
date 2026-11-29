@@ -15,7 +15,7 @@ export const STEP_CHECKLIST = [
   { number: 4, id: "step_04", title: "System Design & Engineering DPR", phase: "sales", owner: "Design Engineer", gate: "SLD and roof layout released" },
   { number: 5, id: "step_05", title: "Commercial Quotation Sizing", phase: "sales", owner: "Sales Executive", gate: "Formal quotation dispatched" },
   { number: 6, id: "step_06", title: "Customer Order Confirmation", phase: "sales", owner: "Sales / Customer", gate: "Signed work order and project ID generated" },
-  { number: 7, id: "step_07", title: "80% Advance Receipt", phase: "execution", owner: "Accounts Executive", gate: "Bank UTR verified; procurement lock released" },
+  { number: 7, id: "step_07", title: "Advance Receipt (Negotiated)", phase: "execution", owner: "Accounts Executive", gate: "Negotiated advance (40%-80% or Cheque) verified; procurement lock released" },
   { number: 8, id: "step_08", title: "Registration & KYC Assembly", phase: "execution", owner: "Liaison Officer", gate: "Complete KYC package assembled" },
   { number: 9, id: "step_09", title: "DISCOM Portal Filing", phase: "execution", owner: "Liaison Officer", gate: "Online application acknowledged" },
   { number: 10, id: "step_10", title: "Technical Feasibility Sanction", phase: "execution", owner: "Liaison / DISCOM", gate: "Grid feasibility sanctioned" },
@@ -95,10 +95,10 @@ export const PIPELINES = {
     tabNumber: 1,
     title: "Sales Pipeline",
     titleLong: "1. Sales Pipeline",
-    description: "New enquiry to deal confirmation. 7 open stages and 3 closed stages per client specification.",
-    stepsRange: "Stages 01-07 · 3 Closed",
+    description: "New enquiry to advance collection and deal confirmation. 9 open stages and 3 closed stages per client specification.",
+    stepsRange: "Stages 01-09 · 3 Closed",
     color: "blue",
-    openStagesLabel: "open stages (7)",
+    openStagesLabel: "open stages (9)",
     closedStagesLabel: "closed stages (3)",
     stages: [
       stage({
@@ -261,31 +261,65 @@ export const PIPELINES = {
         number: 5,
         title: "Site Visit Completed",
         shortTitle: "Site Visit Completed",
-        description: "Rooftop engineering assessment, shadow profiling, usable area and suggested solar plant capacity.",
-        owner: "Site Surveyor / Design Engineer",
+        description: "Rooftop survey & order closing: EB credentials, structure height, tape dimensions, and commercial order terms.",
+        owner: "Site Surveyor / Technical Sales",
         department: "Technical Field Survey",
         slaDays: 3,
         checklist: [3, 4],
-        gateRule: "Site Survey Report, Roof Photos, Shadow Analysis, Available Roof Area, and Suggested System Size",
+        gateRule: "EB Service No, Name in EB Service, Roof Dimensions, Structure Height, Order Type, and 4 Rooftop Photos",
         formFields: [
+          { id: "nameInEbService", label: "Name in EB Service (As in TANGEDCO Card)", type: "text", placeholder: "e.g. K. Sengottaiyan (if different from customer)", required: true },
+          { id: "ebServiceNo", label: "EB Service Connection No.", type: "text", placeholder: "e.g. 04-201-005-1842", required: true },
+          { id: "sanctionedLoad", label: "Sanctioned Load (kW)", type: "number", placeholder: "e.g. 5.0", required: true },
           {
-            id: "shadowAnalysis",
-            label: "Shadow Analysis",
+            id: "connectionType",
+            label: "Connection & Phase Type",
             type: "select",
             required: true,
             options: [
-              "Shadow-Free (100% Daylight Clearance)",
-              "Minor Morning / Evening Parapet Shadow (<10%)",
-              "Moderate Obstacles (Requires String Inverter Dual-MPPT)",
-              "Severe Obstacles (>30% Shadow - Elevated Superstructure Required)"
+              "Single Phase (1 Phase LT - Up to 4 kW)",
+              "Three Phase (3 Phase LT - 5 kW & above)"
             ]
           },
-          { id: "availableRoofArea", label: "Available Roof Area (sq.ft)", type: "number", placeholder: "e.g. 500", required: true },
-          { id: "suggestedSystemSize", label: "Suggested System Size (kW)", type: "number", placeholder: "e.g. 5.0", required: true }
+          {
+            id: "orderType",
+            label: "Order Payment Type",
+            type: "select",
+            required: true,
+            options: [
+              "Self-Payment (Direct Bank Transfer)",
+              "Bank Solar Loan / EMI (Financed)"
+            ]
+          },
+          {
+            id: "structureHeight",
+            label: "Mounting Structure Specification",
+            type: "select",
+            required: true,
+            options: [
+              "Normal Roof GI Structure (Front Leg 2' / Back Leg 4')",
+              "Walkable Elevated Superstructure (Front Leg 8' / Back Leg 10')",
+              "Industrial Metal Sheet (Trapezoidal Clamps)",
+              "Tiled Roof (Custom Hook Mounting)"
+            ]
+          },
+          { id: "noOfFloors", label: "Number of Floors (Building Height)", type: "number", placeholder: "e.g. 2 (G+1)", required: true },
+          { id: "dimensions", label: "Shadow-Free Usable Area (L × W ft)", type: "text", placeholder: "e.g. 35ft × 20ft (700 sq.ft)", required: true },
+          {
+            id: "dcrPreference",
+            label: "Module Sourcing Compliance",
+            type: "select",
+            required: true,
+            options: [
+              "DCR Approved (Eligible for PM Surya Ghar Subsidy)",
+              "Non-DCR (Commercial / Non-Subsidy)"
+            ]
+          },
+          { id: "suggestedSystemSize", label: "Recommended System Size (kW)", type: "number", placeholder: "e.g. 5.0", required: true }
         ],
-        upload: "Site Survey Report + Roof Photos Bundle",
+        upload: "Site Survey & 4 Mandatory Rooftop Photos Bundle",
         uploadRequired: true,
-        actionLabel: "Submit Survey & Sizing",
+        actionLabel: "Complete Site Survey",
         nextStage: "sales_quotation_sent"
       }),
 
@@ -330,30 +364,123 @@ export const PIPELINES = {
           { id: "expectedClosingDate", label: "Expected Closing Date", type: "date", required: true }
         ],
         actionLabel: "Lock Final Terms",
+        nextStage: "sales_advance_pending"
+      }),
+
+      stage({
+        id: "sales_advance_pending",
+        number: 8,
+        title: "Advance Payment Pending",
+        shortTitle: "Advance Pending",
+        description: "Awaiting customer advance payment; sales rep follows up on 20% token or bank transfer, milestone terms, and payment invoice.",
+        owner: "Sales Executive / Accounts",
+        department: "Sales & Commercial Finance",
+        slaDays: 3,
+        checklist: [6, 7],
+        gateRule: "Final Agreed Amount, Payment Terms, and Customer Advance Request Dispatched",
+        formFields: [
+          { id: "finalAgreedAmount", label: "Final Agreed Amount (₹)", type: "number", placeholder: "e.g. 260000", required: true },
+          {
+            id: "paymentTerms",
+            label: "Payment Terms",
+            type: "select",
+            required: true,
+            options: [
+              "Standard 80% Advance + 10% On Install + 10% Final",
+              "Milestone 20% Advance + 60% Material Dispatch + 20% Net-Meter",
+              "Commercial 70% Advance + 20% Install + 10% Net-Meter",
+              "100% Upfront Advance",
+              "Custom Approved Milestone Terms"
+            ]
+          },
+          {
+            id: "customerApprovalStatus",
+            label: "Customer Approval Status",
+            type: "select",
+            required: true,
+            options: [
+              "Customer Approved & Signed Quotation",
+              "Approved via WhatsApp / Email Confirmation",
+              "Awaiting Final Customer Stamp"
+            ]
+          }
+        ],
+        upload: "Advance Payment Request / Performa Invoice Copy",
+        actionLabel: "Confirm Payment Terms",
+        isHardGate: true,
+        nextStage: "sales_advance_received"
+      }),
+
+      stage({
+        id: "sales_advance_received",
+        number: 9,
+        title: "Advance Received",
+        shortTitle: "Advance Received",
+        description: "Verify advance funds credited into NIRT bank account with payment mode, date, UTR, and official receipt generation.",
+        owner: "Accounts Executive / Sales Lead",
+        department: "Commercial Finance & Sales",
+        slaDays: 1,
+        checklist: [7],
+        gateRule: "Negotiated Advance Received (40%-80% or Cheque), Payment Date, Payment Mode, and Bank UTR/Cheque Verified",
+        formFields: [
+          { id: "advanceAmountReceived", label: "Advance Amount Received (₹)", type: "number", placeholder: "e.g. 200000 (Flexible 40%-80%)", required: true },
+          {
+            id: "advancePercentage",
+            label: "Negotiated Advance Ratio",
+            type: "select",
+            required: true,
+            options: [
+              "50% Advance Negotiated (Updated Company Standard)",
+              "40% Advance Negotiated + Cheque Assurance",
+              "80% Upfront Advance",
+              "Custom Agreed Partial Advance"
+            ]
+          },
+          { id: "paymentDate", label: "Payment / Cheque Date", type: "date", required: true },
+          {
+            id: "paymentMode",
+            label: "Payment Mode",
+            type: "select",
+            required: true,
+            options: [
+              "NEFT / RTGS Bank Transfer",
+              "Digital UPI / Net Banking",
+              "Account Payee Cheque",
+              "Cash Payment / Hand Receipt",
+              "Advance Cheque in Safe Custody",
+              "Demand Draft"
+            ]
+          },
+          { id: "bankUtr", label: "Bank UTR / Cheque Reference #", type: "text", placeholder: "e.g. ICIC26110599182 / CHQ-00291", required: true }
+        ],
+        upload: "Advance Payment Receipt / Bank Counterfoil",
+        uploadRequired: true,
+        actionLabel: "Verify Advance & Release Lock",
+        isHardGate: true,
         nextStage: "sales_deal_confirmed"
       })
     ],
     closedStages: [
       stage({
         id: "sales_deal_confirmed",
-        number: 8,
+        number: 10,
         title: "Deal Confirmed",
         shortTitle: "Deal Confirmed",
-        description: "Work order signed by customer. Advance payment requested; project handed over to Project Execution Pipeline.",
+        description: "Work order signed and advance payment verified. Project ID generated and project handed over to Execution Pipeline.",
         owner: "Sales / Central PMO",
         department: "Sales & Central PMO",
         slaDays: 1,
-        checklist: [6],
+        checklist: [6, 7],
         gateRule: "Signed work order and project ID generated",
         upload: "Signed Customer Work Order Copy",
         uploadRequired: true,
         actionLabel: "Confirm Deal & Handover",
         outcome: "won",
-        nextStage: "exec_advance_pending"
+        nextStage: "exec_loan_processing"
       }),
       stage({
         id: "sales_not_feasible",
-        number: 9,
+        number: 11,
         title: "Not Feasible",
         shortTitle: "Not Feasible",
         description: "Site or electrical infrastructure cannot support solar installation (structure weakness / heavy shade).",
@@ -366,7 +493,7 @@ export const PIPELINES = {
       }),
       stage({
         id: "sales_lost",
-        number: 10,
+        number: 12,
         title: "Lost",
         shortTitle: "Lost",
         description: "Customer declined, chose a competitor or cancelled the solar installation.",
@@ -381,7 +508,7 @@ export const PIPELINES = {
   },
 
   // =========================================================================
-  // 2. PROJECT EXECUTION PIPELINE - 12 OPEN STAGES, 2 CLOSED
+  // 2. PROJECT EXECUTION PIPELINE - 10 OPEN STAGES, 2 CLOSED
   // =========================================================================
   execution: {
     id: "execution",
@@ -389,92 +516,15 @@ export const PIPELINES = {
     tabNumber: 2,
     title: "Project Execution Pipeline",
     titleLong: "2. Project Execution Pipeline",
-    description: "From advance payment to final collection and system activation. 12 open stages and 2 closed stages per client specification.",
-    stepsRange: "Stages 01-12 · 2 Closed",
+    description: "From loan processing and registration to final collection and system activation. 10 open stages and 2 closed stages per client specification.",
+    stepsRange: "Stages 01-10 · 2 Closed",
     color: "indigo",
-    openStagesLabel: "open stages (12)",
+    openStagesLabel: "open stages (10)",
     closedStagesLabel: "closed stages (2)",
     stages: [
       stage({
-        id: "exec_advance_pending",
-        number: 1,
-        title: "Advance Payment Pending",
-        shortTitle: "Advance Pending",
-        description: "Awaiting customer advance payment; lock final agreed amount, milestone payment terms, and approval.",
-        owner: "Accounts Executive",
-        department: "Finance & Accounts",
-        slaDays: 3,
-        checklist: [7],
-        gateRule: "Final Agreed Amount, Payment Terms, and Customer Approval Status",
-        formFields: [
-          { id: "finalAgreedAmount", label: "Final Agreed Amount (₹)", type: "number", placeholder: "e.g. 260000", required: true },
-          {
-            id: "paymentTerms",
-            label: "Payment Terms",
-            type: "select",
-            required: true,
-            options: [
-              "Standard 80% Advance + 10% On Install + 10% Final",
-              "Commercial 70% Advance + 20% Install + 10% Net-Meter",
-              "100% Upfront Advance",
-              "Custom Approved Milestone Terms"
-            ]
-          },
-          {
-            id: "customerApprovalStatus",
-            label: "Customer Approval Status",
-            type: "select",
-            required: true,
-            options: [
-              "Customer Approved & Signed",
-              "Approved via WhatsApp / Email Confirmation",
-              "Awaiting Final Customer Stamp"
-            ]
-          }
-        ],
-        actionLabel: "Confirm Payment Terms",
-        isHardGate: true,
-        nextStage: "exec_advance_received"
-      }),
-
-      stage({
-        id: "exec_advance_received",
-        number: 2,
-        title: "Advance Received",
-        shortTitle: "Advance Received",
-        description: "Verify advance credit into NIRT bank account with payment mode, date, UTR, and receipt upload.",
-        owner: "Accounts Executive",
-        department: "Finance & Accounts",
-        slaDays: 1,
-        checklist: [7],
-        gateRule: "Advance Amount Received, Payment Date, Payment Mode, and Receipt Uploaded",
-        formFields: [
-          { id: "advanceAmountReceived", label: "Advance Amount Received (₹)", type: "number", placeholder: "e.g. 208000", required: true },
-          { id: "paymentDate", label: "Payment Date", type: "date", required: true },
-          {
-            id: "paymentMode",
-            label: "Payment Mode",
-            type: "select",
-            required: true,
-            options: [
-              "NEFT / RTGS Bank Transfer",
-              "Digital UPI / Net Banking",
-              "Account Payee Cheque",
-              "Demand Draft"
-            ]
-          },
-          { id: "bankUtr", label: "Bank UTR / Transaction Reference #", type: "text", placeholder: "e.g. ICIC26110599182", required: true }
-        ],
-        upload: "Advance Payment Receipt / Bank Counterfoil",
-        uploadRequired: true,
-        actionLabel: "Verify Advance & Release Lock",
-        isHardGate: true,
-        nextStage: "exec_loan_processing"
-      }),
-
-      stage({
         id: "exec_loan_processing",
-        number: 3,
+        number: 1,
         title: "Loan Processing",
         shortTitle: "Loan Processing",
         description: "Facilitate rooftop solar collateral-free bank loan under PM Surya Ghar / nationalized banking desks.",
@@ -522,7 +572,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_registration",
-        number: 4,
+        number: 2,
         title: "Registration",
         shortTitle: "Registration",
         description: "Assemble mandatory consumer KYC documentation and property title proofs for DISCOM registration.",
@@ -531,6 +581,17 @@ export const PIPELINES = {
         slaDays: 3,
         checklist: [8],
         gateRule: "Aadhaar Copy, PAN Copy, EB Card, Bank Passbook, and Property Proof Uploaded",
+        subPipeline: {
+          title: "Customer Document Locker Sub-Pipeline",
+          totalSteps: 5,
+          steps: [
+            { id: "aadhaar", name: "Aadhaar Card Copy", shortLabel: "Aadhaar", required: true },
+            { id: "pan", name: "PAN Card Copy", shortLabel: "PAN Card", required: true },
+            { id: "ebCard", name: "TANGEDCO EB Card / Bill", shortLabel: "EB Card", required: true },
+            { id: "bankPassbook", name: "Bank Passbook / Cheque", shortLabel: "Passbook", required: true },
+            { id: "propertyProof", name: "Property Title / Tax Receipt", shortLabel: "Property", required: true }
+          ]
+        },
         formFields: [
           { id: "ebConsumerNo", label: "TANGEDCO EB Consumer #", type: "text", placeholder: "e.g. 04-123-004-981", required: true },
           {
@@ -573,12 +634,13 @@ export const PIPELINES = {
         uploadRequired: true,
         actionLabel: "Complete KYC Registration",
         isHardGate: true,
-        nextStage: "exec_material_planning"
+        nextStage: "exec_eb_application_submitted",
+        parallelStages: ["exec_material_planning"]
       }),
 
       stage({
         id: "exec_material_planning",
-        number: 5,
+        number: 3,
         title: "Material Planning",
         shortTitle: "Material Planning",
         description: "Release factory purchase orders, verify warehouse inventory, assign installation crew, and confirm funds.",
@@ -623,7 +685,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_material_dispatched",
-        number: 6,
+        number: 4,
         title: "Material Dispatched",
         shortTitle: "Material Dispatched",
         description: "Dispatch complete solar BoM kit to customer rooftop site with transport details and verified packing list.",
@@ -656,7 +718,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_installation_in_progress",
-        number: 7,
+        number: 5,
         title: "Installation In Progress",
         shortTitle: "Installation In Progress",
         description: "Rooftop mechanical structure mounting, module clamping, inverter wiring, and earth pit construction.",
@@ -678,7 +740,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_installation_completed",
-        number: 8,
+        number: 6,
         title: "Installation Completed",
         shortTitle: "Installation Completed",
         description: "Mechanical & electrical works completed; obtain customer sign-off and completion photo portfolio.",
@@ -695,12 +757,12 @@ export const PIPELINES = {
         uploadRequired: true,
         actionLabel: "Submit Completion Sign-off",
         isHardGate: true,
-        nextStage: "exec_eb_application_submitted"
+        nextStage: "exec_system_activated"
       }),
 
       stage({
         id: "exec_eb_application_submitted",
-        number: 9,
+        number: 7,
         title: "EB Application Submitted",
         shortTitle: "EB App Submitted",
         description: "Submit formal net-meter installation and safety inspection docket on TANGEDCO portal.",
@@ -718,7 +780,7 @@ export const PIPELINES = {
             type: "select",
             required: true,
             options: [
-              "All Required Documents Uploaded to Portal",
+              "All Required Documents Uploaded (Form 1, Test Reports, SLD)",
               "Sanction Letter Awaiting Acknowledgment Slip",
               "Discrepancy Clarification Resubmitted"
             ]
@@ -732,7 +794,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_eb_inspection_pending",
-        number: 10,
+        number: 8,
         title: "EB Inspection Pending",
         shortTitle: "EB Inspection Pending",
         description: "Coordinate official TANGEDCO / CEIG field engineer visit for earth resistance test and meter release.",
@@ -743,8 +805,20 @@ export const PIPELINES = {
         gateRule: "Inspection Date, Inspector Details, and Pending Corrections",
         formFields: [
           { id: "inspectionDate", label: "Inspection Date", type: "date", required: true },
-          { id: "inspectorDetails", label: "Inspector Details (Name, Designation, Section Office)", type: "text", placeholder: "e.g. Er. K. Srinivasan, AE / O&M Salem West", required: true },
-          { id: "pendingCorrections", label: "Pending Corrections", type: "text", placeholder: "e.g. None (Inspection Cleared) or Inverter danger tag required", required: true }
+          { id: "inspectorDetails", label: "Inspector Details", type: "text", placeholder: "e.g. Er. K. Srinivasan, AE / O&M Salem West", required: true },
+          {
+            id: "pendingCorrections",
+            label: "Pending Corrections",
+            type: "select",
+            required: true,
+            options: [
+              "None (Inspection Cleared)",
+              "Signage / Caution Tag Rectification Required",
+              "Earth Pit Resistance (<5 Ω) Rectification Required",
+              "ACDB / DCDB Earthing Lug Fix Required",
+              "Other Minor Correction (See Notes)"
+            ]
+          }
         ],
         upload: "Official EB Inspection Report / Defect Clearance Slip",
         actionLabel: "Record Inspection Status",
@@ -753,7 +827,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_system_activated",
-        number: 11,
+        number: 9,
         title: "System Activated",
         shortTitle: "System Activated",
         description: "Bi-directional net meter installed, anti-islanding validated, system synchronized and customer trained.",
@@ -770,11 +844,10 @@ export const PIPELINES = {
             required: true,
             options: [
               "Yes - Bi-directional Meter Installed & Sealed",
-              "Meter Dropped Awaiting Final Test",
-              "Pending Sync Slip"
+              "Meter Dropped Awaiting Final Sync",
+              "Pending Meter Installation"
             ]
           },
-          { id: "netMeterSerial", label: "Net Meter Serial Number", type: "text", placeholder: "e.g. TNEB-MTR-88910", required: true },
           { id: "activationDate", label: "Activation Date", type: "date", required: true },
           { id: "initialGenerationReading", label: "Initial Generation Reading (kWh)", type: "number", placeholder: "e.g. 14.5", required: true },
           {
@@ -798,7 +871,7 @@ export const PIPELINES = {
 
       stage({
         id: "exec_final_payment_pending",
-        number: 12,
+        number: 10,
         title: "Final Payment Pending",
         shortTitle: "Final Payment Pending",
         description: "Share final tax invoice, track remaining commercial milestone balance and schedule payment.",
@@ -833,7 +906,7 @@ export const PIPELINES = {
     closedStages: [
       stage({
         id: "exec_project_completed",
-        number: 13,
+        number: 11,
         title: "Project Completed",
         shortTitle: "Project Completed",
         description: "Installation, grid synchronisation, and final commercial payment completed. Hand over to Subsidy Flow Pipeline.",
@@ -850,7 +923,7 @@ export const PIPELINES = {
       }),
       stage({
         id: "exec_on_hold",
-        number: 14,
+        number: 12,
         title: "On Hold",
         shortTitle: "On Hold",
         description: "Project temporarily paused due to customer terrace renovation, loan delay, or DISCOM grid upgrade.",
@@ -987,6 +1060,8 @@ export const PIPELINE_LIST = Object.values(PIPELINES);
 
 // Backward-compatible Stage ID Aliases mapping older internal keys to client's exact stages
 export const STAGE_ALIASES = {
+  exec_advance_pending: "sales_advance_pending",
+  exec_advance_received: "sales_advance_received",
   sales_deal_won: "sales_deal_confirmed",
   exec_registration_kyc: "exec_registration",
   exec_discom_feasibility: "exec_registration",

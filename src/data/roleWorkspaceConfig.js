@@ -16,7 +16,7 @@ export const ROLE_WORKSPACES = {
       { label: "Sales Workspace", href: "/", icon: "Users" },
       { label: "1. Sales Pipeline", href: "/pipelines?pipeline=sales", icon: "Layers", badge: "7 Open" },
       { label: "Projects Registry", href: "/projects", icon: "FolderKanban" },
-      { label: "Customer Master Record", href: "/projects/NIRT-26-0042", icon: "Building2" },
+      { label: "Customer Profiles", href: "/customers", icon: "Users" },
       { label: "Customer Communication", href: "/projects/NIRT-26-0042", icon: "MessageSquare", tabTarget: "communication" },
       { label: "Tasks & Follow-ups", href: "/projects/NIRT-26-0042", icon: "CheckSquare", tabTarget: "task_management" }
     ],
@@ -70,7 +70,7 @@ export const ROLE_WORKSPACES = {
       { step: "12", name: "Central Warehouse GRN Inward", pipeline: "Execution", status: "Store Intake" },
       { step: "13", name: "Site Dispatch & RTS Return", pipeline: "Execution", status: "Site Staging" }
     ],
-    spotlightTabs: ["procurement", "store", "documents", "responsibility"]
+    spotlightTabs: ["procurement", "documents", "responsibility"]
   },
 
   epc_manager: {
@@ -94,7 +94,7 @@ export const ROLE_WORKSPACES = {
       { step: "15", name: "Electrical Cabling & Inverter Setup", pipeline: "Execution", status: "Testing & Sign-off" },
       { step: "17", name: "Net Meter Inspection & Grid Sync", pipeline: "Execution", status: "Grid Connection" }
     ],
-    spotlightTabs: ["installation", "progress_tracker", "inspection", "net_metering", "service", "documents"]
+    spotlightTabs: ["installation", "inspection", "net_metering", "service", "documents"]
   },
 
   liaison_officer: {
@@ -180,7 +180,7 @@ export const ROLE_WORKSPACES = {
       { label: "2. Execution Pipeline", href: "/pipelines?pipeline=execution", icon: "Layers", badge: "12 Open" },
       { label: "3. Subsidy Pipeline", href: "/pipelines?pipeline=subsidy", icon: "Layers", badge: "3 Open" },
       { label: "Projects Master Registry", href: "/projects", icon: "FolderKanban" },
-      { label: "Approvals Governance Hub", href: "/approvals", icon: "ShieldCheck" },
+      { label: "Approvals", href: "/approvals", icon: "ShieldCheck" },
       { label: "Audit Trail", href: "/audit", icon: "ShieldAlert" },
       { label: "Customer Service & Complaints", href: "/service", icon: "Headset" },
       { label: "Mobile Field Hub", href: "/field", icon: "Smartphone", mobileOnly: true }
@@ -208,7 +208,7 @@ export const ROLE_WORKSPACES = {
       { label: "2. Execution Pipeline", href: "/pipelines?pipeline=execution", icon: "Layers", badge: "12 Open" },
       { label: "3. Subsidy Pipeline", href: "/pipelines?pipeline=subsidy", icon: "Layers", badge: "3 Open" },
       { label: "Projects Master Registry", href: "/projects", icon: "FolderKanban" },
-      { label: "Approvals Governance Hub", href: "/approvals", icon: "ShieldCheck" },
+      { label: "Approvals", href: "/approvals", icon: "ShieldCheck" },
       { label: "Audit Trail", href: "/audit", icon: "ShieldAlert" },
       { label: "Customer Service & Complaints", href: "/service", icon: "Headset" }
     ],

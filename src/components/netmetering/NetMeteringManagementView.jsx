@@ -63,7 +63,7 @@ export default function NetMeteringManagementView({
       case "applied":
         return {
           bg: "bg-blue-50 text-blue-800 border-blue-200",
-          icon: <Clock className="w-3.5 h-3.5 text-blue-600 animate-spin" />,
+          icon: <Clock className="w-3.5 h-3.5 text-blue-600 " />,
           label: status.replace("_", " ").toUpperCase()
         };
       default:
@@ -92,19 +92,19 @@ export default function NetMeteringManagementView({
                 <span>{badge.label}</span>
               </span>
               <span className="text-xs font-semibold text-slate-500 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100">
-                ⚡ {meterData.sanctionedLoad}
+                 {meterData.sanctionedLoad}
               </span>
             </div>
             <h1 className="text-xl font-bold text-slate-900">
               Bi-Directional Net Metering & Grid Interconnection
             </h1>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
+            {/* <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
               <span>Customer: <strong className="text-slate-800">{meterData.customerName}</strong></span>
               <span>•</span>
               <span>Solar Capacity: <strong className="text-blue-700">{meterData.capacity}</strong></span>
               <span>•</span>
               <span>Division: <strong className="text-slate-800">{app.discomDivision}</strong></span>
-            </p>
+            </p> */}
           </div>
 
           {/* Action Buttons */}
@@ -158,7 +158,7 @@ export default function NetMeteringManagementView({
                     {isPast ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                     ) : isCurrent ? (
-                      <Clock className="w-5 h-5 text-blue-600 animate-spin" />
+                      <Clock className="w-5 h-5 text-blue-600 " />
                     ) : (
                       <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center font-mono">
                         {st.step}

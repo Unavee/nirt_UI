@@ -71,16 +71,20 @@ export function RoleProvider({ children }) {
 
   // Add System Audit Entry (Strictly Append-Only: Zero Delete Rule)
   const addAuditEntry = ({ staffName, projectId, clientName, step, field, oldValue, newValue, reason }) => {
+    const now = new Date();
+    const uniqueSeq = Math.floor(1000 + Math.random() * 9000);
     const newEntry = {
-      id: `AUD-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `AUD-${now.getFullYear()}-${uniqueSeq}`,
       timestamp: new Intl.DateTimeFormat("en-IN", {
         day: "2-digit",
         month: "short",
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
         timeZone: "Asia/Kolkata"
-      }).format(new Date()) + " IST",
+      }).format(now) + " IST",
       staffName: staffName || activeRole.title.split("/")[0].trim(),
       role: activeRole.title,
       projectId: projectId || "NIRT-2610-0042",

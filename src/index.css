@@ -7,7 +7,7 @@
   --foreground: #0f172a;
 }
 
-/* Apple SF Pro Optical Typographic stack */
+/* Apple SF Pro Optical Typographic stack #f8fafc */
 html, body {
   color: var(--foreground);
   background: var(--background);
