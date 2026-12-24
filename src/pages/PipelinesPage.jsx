@@ -47,7 +47,11 @@ import {
   Filter,
   FileSpreadsheet,
   FileText,
-  Zap
+  Zap,
+  RefreshCw,
+  Phone,
+  MessageSquare,
+  Mail
 } from "lucide-react";
 import ExcelLeadImportModal from "@/components/ExcelLeadImportModal";
 import OrderClosingFormModal from "@/components/OrderClosingFormModal";
@@ -201,6 +205,10 @@ export default function PipelinesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDistrict, setSelectedDistrict] = useState("All");
   const [selectedLeadType, setSelectedLeadType] = useState("All"); // "All" | "DOM" | "COM"
+  const [selectedSlaFilter, setSelectedSlaFilter] = useState("all"); // "all" | "on_time" | "overdue"
+  const [selectedDatePreset, setSelectedDatePreset] = useState("all"); // "all" | "today" | "yesterday" | "7d" | "month" | "custom"
+  const [customFromDate, setCustomFromDate] = useState("");
+  const [customToDate, setCustomToDate] = useState("");
   const [stageFilterMode, setStageFilterMode] = useState("role");
   const [expandedInfoStageId, setExpandedInfoStageId] = useState(null);
   const [isExcelImportModalOpen, setIsExcelImportModalOpen] = useState(false);
@@ -219,6 +227,196 @@ export default function PipelinesPage() {
 
   const [isCompactView, setIsCompactView] = useState(false);
   const [toggledCardIds, setToggledCardIds] = useState(new Set());
+  const [isSyncingMeta, setIsSyncingMeta] = useState(false);
+  const [leadDrawerTarget, setLeadDrawerTarget] = useState(null);
+  const [reassignStageId, setReassignStageId] = useState("");
+  const [reassignOwner, setReassignOwner] = useState("");
+  const [reassignReason, setReassignReason] = useState("");
+  const [isReassigning, setIsReassigning] = useState(false);
+  const [drawerAuditLogs, setDrawerAuditLogs] = useState([]);
+  const [loadingAudit, setLoadingAudit] = useState(false);
+
+  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+  const fetchDrawerAudit = async (entityId) => {
+    if (!entityId) return;
+    setLoadingAudit(true);
+    try {
+      const resp = await fetch(`${apiBase}/api/audit/${encodeURIComponent(entityId)}`);
+      if (resp.ok) {
+        const data = await resp.json();
+        setDrawerAuditLogs(data.logs || []);
+      }
+    } catch {
+      setDrawerAuditLogs([]);
+    } finally {
+      setLoadingAudit(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!leadDrawerTarget?.project) return;
+    const p = leadDrawerTarget.project;
+    setReassignStageId(p.stage || "");
+    setReassignOwner(p.assignedOwner || "");
+    setReassignReason("");
+    fetchDrawerAudit(p.leadId || p.id);
+  }, [leadDrawerTarget?.project?.id]);
+
+  const handleDrawerReassign = async (e) => {
+    e.preventDefault();
+    if (!leadDrawerTarget?.project) return;
+    if (reassignReason.trim().length < 5) {
+      showNotification("Enter an audit reason (min 5 characters) before reassigning.");
+      return;
+    }
+
+    const p = leadDrawerTarget.project;
+    const leadCode = p.leadId || p.id;
+    const targetStageObj = getStageById(reassignStageId);
+    const actor = activeRole.title.split("/")[0].trim();
+
+    setIsReassigning(true);
+    try {
+      const resp = await fetch(`${apiBase}/api/leads/${encodeURIComponent(leadCode)}/reassign`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stage: reassignStageId || undefined,
+          status: targetStageObj?.title || undefined,
+          assignedOwner: reassignOwner.trim() || undefined,
+          reason: reassignReason.trim(),
+          actor
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Reassignment failed");
+
+      setProjects((prev) =>
+        prev.map((item) =>
+          item.id === p.id
+            ? {
+                ...item,
+                stage: reassignStageId || item.stage,
+                status: targetStageObj?.title || item.status,
+                assignedOwner: reassignOwner.trim() || item.assignedOwner,
+                daysInStage: 0
+              }
+            : item
+        )
+      );
+
+      setLeadDrawerTarget((prev) =>
+        prev
+          ? {
+              ...prev,
+              stage: targetStageObj || prev.stage,
+              project: {
+                ...prev.project,
+                stage: reassignStageId || prev.project.stage,
+                status: targetStageObj?.title || prev.project.status,
+                assignedOwner: reassignOwner.trim() || prev.project.assignedOwner
+              }
+            }
+          : null
+      );
+
+      addAuditEntry({
+        staffName: actor,
+        projectId: leadCode,
+        clientName: p.client,
+        step: `${pipeline.titleLong} · Reassignment`,
+        field: "Stage / Owner Reassigned",
+        oldValue: p.status || p.stage,
+        newValue: `${targetStageObj?.title || reassignStageId}${reassignOwner ? ` (${reassignOwner.trim()})` : ""}`,
+        reason: reassignReason.trim()
+      });
+
+      setReassignReason("");
+      await fetchDrawerAudit(leadCode);
+      showNotification(`${p.client} reassigned & recorded in Audit Trail.`);
+    } catch (err) {
+      showNotification(err.message || "Could not reassign lead.");
+    } finally {
+      setIsReassigning(false);
+    }
+  };
+
+  const mapBackendLeadToCard = (l) => ({
+    id: l.lead_code,
+    leadId: l.lead_code,
+    metaLeadgenId: l.meta_leadgen_id,
+    metaFormId: l.meta_form_id,
+    createdTime: l.raw_payload?.created_time || l.created_at,
+    rawPayload: l.raw_payload,
+    projectId: null,
+    entityType: "LEAD",
+    client: l.client_name,
+    phone: l.phone,
+    email: l.email,
+    district: l.district || "Salem",
+    leadType: l.lead_type === "COM" ? "COM" : "DOM",
+    source: l.source || "Meta Ads",
+    stage: l.stage || "sales_new_enquiry",
+    status: l.status || "New enquiry",
+    advanceCleared: l.stage === "sales_advance_received" || l.stage === "sales_deal_confirmed",
+    daysInStage: Math.max(0, Math.floor((Date.now() - new Date(l.created_at || Date.now()).getTime()) / 86400000))
+  });
+
+  // Auto-load persisted leads from Supabase backend on mount
+  useEffect(() => {
+    let active = true;
+    fetch(`${apiBase}/api/leads`)
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.leads?.length) return;
+        const loaded = data.leads.map(mapBackendLeadToCard);
+        setProjects((prev) => {
+          const existingIds = new Set(prev.map((p) => p.metaLeadgenId || p.id));
+          const fresh = loaded
+            .filter((item) => !existingIds.has(item.metaLeadgenId || item.id))
+            .sort((a, b) => new Date(b.createdTime || 0) - new Date(a.createdTime || 0));
+          return [...fresh, ...prev];
+        });
+      })
+      .catch(() => {
+        // Offline / local mock fallback remains active
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSyncMetaLeads = async () => {
+    setIsSyncingMeta(true);
+    try {
+      const resp = await fetch(`${apiBase}/api/leads/sync-meta`, { method: "POST" });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || "Meta sync failed");
+
+      const incoming = (data.leads || []).map(mapBackendLeadToCard);
+
+      let addedCount = 0;
+      setProjects((prev) => {
+        const existingIds = new Set(prev.map((p) => p.metaLeadgenId || p.id));
+        const fresh = incoming
+          .filter((item) => !existingIds.has(item.metaLeadgenId || item.id))
+          .sort((a, b) => new Date(b.createdTime || 0) - new Date(a.createdTime || 0));
+        addedCount = fresh.length;
+        return [...fresh, ...prev];
+      });
+
+      showNotification(
+        addedCount > 0
+          ? `Synced ${addedCount} new Meta Ads lead(s) into New enquiry.`
+          : `Meta Ads sync complete (${incoming.length} checked, no new leads).`
+      );
+    } catch (err) {
+      showNotification(err.message || "Could not reach backend on port 5000.");
+    } finally {
+      setIsSyncingMeta(false);
+    }
+  };
 
   const isCardExpanded = (cardId) => {
     const isToggled = toggledCardIds.has(cardId);
@@ -350,6 +548,26 @@ export default function PipelinesPage() {
           updatedEpcStage = "exec_installation_completed";
         }
 
+        // Persist lead stage transition / deal confirmation to Supabase backend
+        const leadCode = project.leadId || project.id;
+        if (String(leadCode).startsWith("LEAD-")) {
+          const endpoint = isConverting
+            ? `${apiBase}/api/leads/${encodeURIComponent(leadCode)}/confirm`
+            : `${apiBase}/api/leads/${encodeURIComponent(leadCode)}/stage`;
+          const method = isConverting ? "POST" : "PATCH";
+          fetch(endpoint, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              stage: nextStage.id,
+              status: extraData.status || nextStage.title,
+              project_code: newProjId,
+              stage_data: extraData,
+              actor: activeRole.title.split("/")[0].trim()
+            })
+          }).catch(() => {});
+        }
+
         return {
           ...project,
           ...extraData,
@@ -435,7 +653,56 @@ export default function PipelinesPage() {
       project.client.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.district.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesDistrict && matchesLeadType && matchesSearch;
+
+    const matchesSla = (() => {
+      if (selectedSlaFilter === "all") return true;
+      const stageObj = getStageById(STAGE_ALIASES[project.stage] || project.stage);
+      const slaDays = stageObj?.slaDays || 2;
+      const days = project.daysInStage || 0;
+      return selectedSlaFilter === "overdue" ? days > slaDays : days <= slaDays;
+    })();
+
+    const matchesDate = (() => {
+      if (selectedDatePreset === "all") return true;
+      const rawDate = project.createdTime || project.createdDate;
+      const itemDate = rawDate
+        ? new Date(rawDate)
+        : new Date(Date.now() - (project.daysInStage || 0) * 86400000);
+      if (Number.isNaN(itemDate.getTime())) return false;
+
+      const itemDay = new Date(itemDate.getFullYear(), itemDate.getMonth(), itemDate.getDate());
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      if (selectedDatePreset === "today") return itemDay.getTime() === today.getTime();
+      if (selectedDatePreset === "yesterday") {
+        const yest = new Date(today);
+        yest.setDate(today.getDate() - 1);
+        return itemDay.getTime() === yest.getTime();
+      }
+      if (selectedDatePreset === "7d") {
+        const start = new Date(today);
+        start.setDate(today.getDate() - 6);
+        return itemDay >= start && itemDay <= today;
+      }
+      if (selectedDatePreset === "month") {
+        return itemDate.getFullYear() === now.getFullYear() && itemDate.getMonth() === now.getMonth();
+      }
+      if (selectedDatePreset === "custom") {
+        if (customFromDate) {
+          const from = new Date(`${customFromDate}T00:00:00`);
+          if (itemDay < from) return false;
+        }
+        if (customToDate) {
+          const to = new Date(`${customToDate}T23:59:59`);
+          if (itemDate > to) return false;
+        }
+        return true;
+      }
+      return true;
+    })();
+
+    return matchesDistrict && matchesLeadType && matchesSearch && matchesSla && matchesDate;
   });
 
   const pipelineValue = projects
@@ -483,6 +750,20 @@ export default function PipelinesPage() {
       newValue: "Not Feasible (Archived)",
       reason: reason.trim()
     });
+
+    const leadCode = project.leadId || project.id;
+    if (String(leadCode).startsWith("LEAD-")) {
+      fetch(`${apiBase}/api/leads/${encodeURIComponent(leadCode)}/stage`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          stage: "sales_not_feasible",
+          status: "Not Feasible",
+          closure_reason: reason.trim(),
+          actor: activeRole.title.split("/")[0].trim()
+        })
+      }).catch(() => {});
+    }
 
     showNotification(`${project.client} moved to Loss Archive.`);
   };
@@ -718,7 +999,7 @@ export default function PipelinesPage() {
         </div>
 
         {/* Deals Container */}
-        <div className="space-y-2.5 min-h-[140px] flex-1">
+        <div className="space-y-2.5 min-h-[140px] max-h-[calc(100vh-300px)] overflow-y-auto pr-1 flex-1 [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]">
           {matchedProjects.map((project) => {
             const hardLocked = Boolean(stage.requiresAdvance) && !project.advanceCleared;
             const canAdvance = authorized && !hardLocked;
@@ -811,7 +1092,14 @@ export default function PipelinesPage() {
 
                   {/* Client Name & SLA Pill */}
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-slate-900 truncate group-hover:text-blue-600 transition-colors" title={project.client}>
+                    <h4
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLeadDrawerTarget({ project, stage });
+                      }}
+                      className="text-sm font-semibold text-slate-900 truncate group-hover:text-blue-600 hover:underline transition-colors cursor-pointer"
+                      title="Click to view full Lead Form details"
+                    >
                       {project.client}
                     </h4>
                     <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 font-mono ${slaBadgeStyle}`}>
@@ -1002,6 +1290,18 @@ export default function PipelinesPage() {
 
                         <button
                           type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLeadDrawerTarget({ project, stage });
+                          }}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                          title="View Lead Form Data"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
                           disabled={!canAdvance}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1124,7 +1424,7 @@ export default function PipelinesPage() {
           </span>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 max-h-[calc(100vh-300px)] overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]">
           {matchedProjects.map((project) => {
             const typeCode = (project.leadType === "COM" || project.category === "Commercial" || project.leadCategory === "Commercial") ? "COM" : "DOM";
             const isConfirmed = Boolean(
@@ -1409,6 +1709,18 @@ export default function PipelinesPage() {
 
         {/* Search, District Filter & Excel Upload Button */}
         <div className="flex items-center gap-2 flex-1 sm:justify-end">
+          {selectedPipelineKey === "sales" && (
+            <button
+              type="button"
+              onClick={handleSyncMetaLeads}
+              disabled={isSyncingMeta}
+              className="rounded-lg border border-blue-600 bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all shadow-xs active:scale-95 cursor-pointer"
+              title="Pull latest leads directly from Meta Ads"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingMeta ? "animate-spin" : ""}`} />
+              <span>{isSyncingMeta ? "Syncing..." : "Sync Meta Leads"}</span>
+            </button>
+          )}
           {selectedPipelineKey === "sales" && can("sales", "create") && (
             <button
               type="button"
@@ -1435,12 +1747,73 @@ export default function PipelinesPage() {
           <select
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900 cursor-pointer"
           >
             {DISTRICTS.map((district) => (
               <option key={district} value={district}>{district === "All" ? "All circles" : district}</option>
             ))}
           </select>
+
+          {/* SLA Status Filter */}
+          <select
+            value={selectedSlaFilter}
+            onChange={(e) => setSelectedSlaFilter(e.target.value)}
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900 cursor-pointer"
+            title="Filter cards by SLA status"
+          >
+            <option value="all">All SLA</option>
+            <option value="on_time">On Time</option>
+            <option value="overdue">Overdue</option>
+          </select>
+
+          {/* Date Preset Filter */}
+          <select
+            value={selectedDatePreset}
+            onChange={(e) => setSelectedDatePreset(e.target.value)}
+            className="text-xs px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-900 cursor-pointer"
+            title="Filter leads by date"
+          >
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="month">This Month</option>
+            <option value="custom">Custom Range</option>
+          </select>
+
+          {selectedDatePreset === "custom" && (
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              <input
+                type="date"
+                value={customFromDate}
+                onChange={(e) => setCustomFromDate(e.target.value)}
+                className="text-[11px] bg-transparent text-slate-800 font-mono focus:outline-none cursor-pointer"
+                title="From Date"
+              />
+              <span className="text-[10px] text-slate-400">to</span>
+              <input
+                type="date"
+                value={customToDate}
+                onChange={(e) => setCustomToDate(e.target.value)}
+                className="text-[11px] bg-transparent text-slate-800 font-mono focus:outline-none cursor-pointer"
+                title="To Date"
+              />
+              {(customFromDate || customToDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomFromDate("");
+                    setCustomToDate("");
+                    setSelectedDatePreset("all");
+                  }}
+                  className="p-0.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                  title="Clear custom date range"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -1674,6 +2047,277 @@ export default function PipelinesPage() {
           onClose={() => setCommercialProposalTarget(null)}
           data={commercialProposalTarget}
         />
+      )}
+
+      {/* Facebook Lead Ads Style Right Slide-Over Drawer */}
+      {leadDrawerTarget && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-[1px] flex justify-end animate-in fade-in duration-150"
+          onClick={() => setLeadDrawerTarget(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Drawer Header */}
+            <div className="p-5 border-b border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-blue-50 text-blue-700 border border-blue-200">
+                    {leadDrawerTarget.project.leadId || leadDrawerTarget.project.id}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                    leadDrawerTarget.project.leadType === "COM"
+                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                      : "bg-blue-50 text-blue-700 border-blue-200"
+                  }`}>
+                    {leadDrawerTarget.project.leadType || "DOM"}
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    {leadDrawerTarget.project.source || "Meta Ads"}
+                  </span>
+                </div>
+                <h3 className="text-lg font-black text-slate-900 mt-1.5 truncate">
+                  {leadDrawerTarget.project.client}
+                </h3>
+                <p className="text-xs text-slate-500 font-mono mt-0.5">
+                  {leadDrawerTarget.project.district || "Tamil Nadu"} • Stage: {leadDrawerTarget.stage?.title || leadDrawerTarget.project.status}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLeadDrawerTarget(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+              {/* Quick Contact Block */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                  Contact Information
+                </div>
+                <div className="grid grid-cols-1 gap-2 font-mono">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Phone</span>
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      {leadDrawerTarget.project.phone || "Not provided"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Email</span>
+                    </span>
+                    <span className="font-semibold text-slate-800 truncate max-w-[220px]">
+                      {leadDrawerTarget.project.email || "—"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Submitted</span>
+                    </span>
+                    <span className="text-slate-700">
+                      {leadDrawerTarget.project.createdTime
+                        ? new Date(leadDrawerTarget.project.createdTime).toLocaleString("en-IN")
+                        : "On file"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Meta Lead Form Questions & Answers */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                    Lead Form Responses
+                  </span>
+                  {leadDrawerTarget.project.metaLeadgenId && (
+                    <span className="text-[10px] font-mono text-slate-400">
+                      ID: {leadDrawerTarget.project.metaLeadgenId}
+                    </span>
+                  )}
+                </div>
+
+                {leadDrawerTarget.project.rawPayload?.field_data?.length > 0 ? (
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    {leadDrawerTarget.project.rawPayload.field_data.map((field, idx) => {
+                      const labelMap = {
+                        full_name: "Full Name",
+                        phone_number: "Phone Number",
+                        email: "Email Address",
+                        choose_your_district: "District / Location",
+                        conditional_question_1: "Solar Category",
+                        conditional_question_2: "Monthly EB Bill Range",
+                        "when_are_you_planning_to_proceed_with_the_installation?": "Installation Timeline"
+                      };
+                      const label =
+                        labelMap[field.name] ||
+                        String(field.name || "")
+                          .replace(/_/g, " ")
+                          .replace(/\b\w/g, (c) => c.toUpperCase());
+                      const val = Array.isArray(field.values) ? field.values.join(", ") : "";
+                      return (
+                        <div key={idx} className="p-3 space-y-0.5 hover:bg-slate-50/60">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                            {label}
+                          </div>
+                          <div className="text-xs font-semibold text-slate-900 break-words">
+                            {val || "—"}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-slate-400 font-mono">
+                    Basic intake lead ({leadDrawerTarget.project.source || "CRM"}). Advance stage to capture site survey & BoM fields.
+                  </div>
+                )}
+              </div>
+
+              {/* Stage & Owner Reassignment (With Mandatory Audit Reason) */}
+              <form onSubmit={handleDrawerReassign} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 font-mono">
+                    Reassign Stage / Owner
+                  </span>
+                  <span className="text-[9px] font-mono text-slate-400">Logged to Audit</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  <select
+                    value={reassignStageId}
+                    onChange={(e) => setReassignStageId(e.target.value)}
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 font-medium focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  >
+                    {[...pipeline.stages, ...pipeline.closedStages].map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {String(st.number).padStart(2, "0")}. {st.title}
+                      </option>
+                    ))}
+                  </select>
+
+                  <input
+                    type="text"
+                    value={reassignOwner}
+                    onChange={(e) => setReassignOwner(e.target.value)}
+                    placeholder="Assign Staff / Owner (e.g. Rajkumar S)"
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  />
+
+                  <input
+                    type="text"
+                    value={reassignReason}
+                    onChange={(e) => setReassignReason(e.target.value)}
+                    placeholder="Mandatory audit reason (min 5 chars)..."
+                    className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isReassigning}
+                  className="w-full py-1.5 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-black disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {isReassigning ? "Saving..." : "Apply Reassignment"}
+                </button>
+              </form>
+
+              {/* Live Audit History from Backend */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                    Audit History (Supabase)
+                  </span>
+                  {loadingAudit && <span className="text-[10px] font-mono text-slate-400">Loading...</span>}
+                </div>
+
+                {drawerAuditLogs.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {drawerAuditLogs.map((log) => (
+                      <div key={log.id} className="p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] space-y-0.5">
+                        <div className="flex items-center justify-between font-mono">
+                          <span className="font-bold text-slate-800">{log.action}</span>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(log.created_at).toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div className="text-slate-600">
+                          By <strong>{log.actor}</strong>
+                          {log.new_value?.stage ? ` → ${log.new_value.status || log.new_value.stage}` : ""}
+                          {log.new_value?.assignedOwner ? ` • Owner: ${log.new_value.assignedOwner}` : ""}
+                        </div>
+                        {log.new_value?.reason && (
+                          <div className="text-[10px] text-slate-500 italic">"{log.new_value.reason}"</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-lg border border-dashed border-slate-200 text-center text-[11px] text-slate-400 font-mono">
+                    No audit entries recorded yet for this lead.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Drawer Footer Actions */}
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {leadDrawerTarget.project.phone && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.location.href = `tel:${leadDrawerTarget.project.phone}`;
+                      }}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-slate-600" />
+                      <span>Call</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const clean = leadDrawerTarget.project.phone.replace(/[^0-9]/g, "");
+                        const num = clean.length === 10 ? `91${clean}` : clean;
+                        window.open(`https://wa.me/${num}`, "_blank");
+                      }}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>WhatsApp</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const target = leadDrawerTarget;
+                  setLeadDrawerTarget(null);
+                  if (target.stage) {
+                    launchStage(target.stage, target.project);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-black flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>{leadDrawerTarget.stage?.actionLabel || "Advance"}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );
