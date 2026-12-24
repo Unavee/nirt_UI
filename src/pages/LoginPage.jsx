@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRole } from "@/context/RoleContext";
+import { API_BASE, setAuthSession } from "@/lib/api";
 import logScreen1 from "@/assets/logScreen1.avif";
 import logScreen2 from "@/assets/logScreen2.avif";
 import logScreen3 from "@/assets/logScreen3.avif";
@@ -50,8 +51,9 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { allRoles, switchRole } = useRole();
   const [selectedRole, setSelectedRole] = useState(allRoles[0]);
-  const [email, setEmail] = useState("dr.khaja@nirt.net");
-  const [password, setPassword] = useState("••••••••••••");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -86,14 +88,28 @@ export default function LoginPage() {
     setIsRoleModalOpen(false);
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e?.preventDefault();
+    setLoginError("");
     setIsLoading(true);
-    switchRole(selectedRole.id);
-
-    setTimeout(() => {
+    try {
+      const resp = await fetch(`${API_BASE}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), password })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || "Invalid email or password.");
+      }
+      setAuthSession(data.token, data.user);
+      switchRole(data.user.role_id || selectedRole.id);
       navigate("/");
-    }, 450);
+    } catch (err) {
+      setLoginError(err.message || "Could not reach backend server.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const activeSlide = HERO_SLIDES[currentSlide];
@@ -291,6 +307,11 @@ export default function LoginPage() {
 
             {/* Form */}
             <form onSubmit={handleLogin} className="space-y-4">
+              {loginError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  {loginError}
+                </div>
+              )}
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Staff Email</label>
                 <div className="relative">

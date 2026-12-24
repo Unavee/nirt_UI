@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { apiFetch } from "@/lib/api";
 import { 
   ShieldCheck, CheckCircle2, RotateCcw, AlertTriangle, 
   Search, Filter, Printer, FileText, ShoppingCart, 
@@ -18,6 +19,42 @@ export default function ApprovalsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedRequestForDecision, setSelectedRequestForDecision] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/approvals")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.approvals?.length) return;
+        const mapped = data.approvals.map((a) => ({
+          id: a.approval_code,
+          workflowType: a.workflow_type,
+          title: a.title,
+          projectId: a.project_id || "—",
+          customerName: a.details?.customerName || "Customer",
+          customerCode: a.details?.customerCode || "—",
+          branch: a.details?.branch || "Salem (HQ)",
+          requestedBy: {
+            name: a.requested_by || "Staff",
+            role: a.requested_role || "User",
+            date: new Date(a.created_at).toLocaleDateString("en-IN"),
+            time: new Date(a.created_at).toLocaleTimeString("en-IN")
+          },
+          details: a.details || {},
+          status: a.status,
+          history: a.history || [],
+          nextStep: "Recorded in Supabase"
+        }));
+        setRequests((prev) => {
+          const existing = new Set(prev.map((x) => x.id));
+          return [...mapped.filter((x) => !existing.has(x.id)), ...prev];
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Stats calculation
   const totalPending = requests.filter(r => r.status === "Pending Approval").length;
@@ -54,6 +91,16 @@ export default function ApprovalsPage() {
       }
       return req;
     }));
+
+    if (String(requestId).startsWith("APR-") && /^APR-\d+$/.test(String(requestId))) {
+      apiFetch(`/api/approvals/${encodeURIComponent(requestId)}/decision`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          decision: decisionRecord.decision,
+          remarks: decisionRecord.remarks
+        })
+      }).catch(() => {});
+    }
   };
 
   const handleQuickApprove = (req) => {

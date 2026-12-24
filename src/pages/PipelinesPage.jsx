@@ -11,6 +11,7 @@ import {
   STAGE_ALIASES
 } from "@/data/pipelineStages";
 import { useRole } from "@/context/RoleContext";
+import { apiFetch } from "@/lib/api";
 import { QuickActionSheet } from "@/components/dashboard/QuickActionSheet";
 import { EditWithReasonModal } from "@/components/pipeline/EditWithReasonModal";
 import {
@@ -236,13 +237,11 @@ export default function PipelinesPage() {
   const [drawerAuditLogs, setDrawerAuditLogs] = useState([]);
   const [loadingAudit, setLoadingAudit] = useState(false);
 
-  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
   const fetchDrawerAudit = async (entityId) => {
     if (!entityId) return;
     setLoadingAudit(true);
     try {
-      const resp = await fetch(`${apiBase}/api/audit/${encodeURIComponent(entityId)}`);
+      const resp = await apiFetch(`/api/audit/${encodeURIComponent(entityId)}`);
       if (resp.ok) {
         const data = await resp.json();
         setDrawerAuditLogs(data.logs || []);
@@ -278,9 +277,8 @@ export default function PipelinesPage() {
 
     setIsReassigning(true);
     try {
-      const resp = await fetch(`${apiBase}/api/leads/${encodeURIComponent(leadCode)}/reassign`, {
+      const resp = await apiFetch(`/api/leads/${encodeURIComponent(leadCode)}/reassign`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           stage: reassignStageId || undefined,
           status: targetStageObj?.title || undefined,
@@ -366,7 +364,7 @@ export default function PipelinesPage() {
   // Auto-load persisted leads from Supabase backend on mount
   useEffect(() => {
     let active = true;
-    fetch(`${apiBase}/api/leads`)
+    apiFetch("/api/leads")
       .then((resp) => (resp.ok ? resp.json() : null))
       .then((data) => {
         if (!active || !data?.leads?.length) return;
@@ -390,7 +388,7 @@ export default function PipelinesPage() {
   const handleSyncMetaLeads = async () => {
     setIsSyncingMeta(true);
     try {
-      const resp = await fetch(`${apiBase}/api/leads/sync-meta`, { method: "POST" });
+      const resp = await apiFetch("/api/leads/sync-meta", { method: "POST" });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || "Meta sync failed");
 
@@ -552,12 +550,11 @@ export default function PipelinesPage() {
         const leadCode = project.leadId || project.id;
         if (String(leadCode).startsWith("LEAD-")) {
           const endpoint = isConverting
-            ? `${apiBase}/api/leads/${encodeURIComponent(leadCode)}/confirm`
-            : `${apiBase}/api/leads/${encodeURIComponent(leadCode)}/stage`;
+            ? `/api/leads/${encodeURIComponent(leadCode)}/confirm`
+            : `/api/leads/${encodeURIComponent(leadCode)}/stage`;
           const method = isConverting ? "POST" : "PATCH";
-          fetch(endpoint, {
+          apiFetch(endpoint, {
             method,
-            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               stage: nextStage.id,
               status: extraData.status || nextStage.title,
@@ -753,9 +750,8 @@ export default function PipelinesPage() {
 
     const leadCode = project.leadId || project.id;
     if (String(leadCode).startsWith("LEAD-")) {
-      fetch(`${apiBase}/api/leads/${encodeURIComponent(leadCode)}/stage`, {
+      apiFetch(`/api/leads/${encodeURIComponent(leadCode)}/stage`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           stage: "sales_not_feasible",
           status: "Not Feasible",

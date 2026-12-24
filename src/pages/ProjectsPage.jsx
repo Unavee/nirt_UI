@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MOCK_PROJECTS } from "@/data/mockProjects";
+import { apiFetch } from "@/lib/api";
 import LeadCaptureModal from "@/components/LeadCaptureModal";
 import { 
   FolderKanban, 
@@ -34,6 +35,46 @@ export default function ProjectsRegistryPage() {
   const [pipelineFilter, setPipelineFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "ongoing" | "closed"
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/projects")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.projects?.length) return;
+        const mapped = data.projects.map((p) => ({
+          id: p.project_code,
+          customerCode: p.customer_code || p.project_code,
+          customerName: p.customer_name,
+          phone: p.phone || "",
+          email: p.email || "",
+          address: p.address || "",
+          district: p.district || "Salem",
+          branch: p.branch || p.district || "Salem (HQ)",
+          consumerNumber: p.eb_consumer_no || "Pending",
+          capacityKw: Number(p.capacity_kw) || 0,
+          category: p.category || (p.lead_type === "COM" ? "Commercial (LT/HT)" : "Residential (PM Surya Ghar)"),
+          pipeline: p.pipeline || "execution",
+          stage: p.stage,
+          stageName: p.stage,
+          totalValue: Number(p.total_value) || 0,
+          advancePaid: Number(p.advance_paid) || 0,
+          balanceDue: Number(p.balance_due) || 0,
+          discomStatus: p.discom_status || "Pending",
+          subsidyStatus: p.subsidy_status || "Pending",
+          isClosed: Boolean(p.is_closed),
+          closureStatus: p.is_closed ? "closed" : "open"
+        }));
+        setProjectsList((prev) => {
+          const existing = new Set(prev.map((x) => x.id));
+          return [...mapped.filter((x) => !existing.has(x.id)), ...prev];
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const totalCount = projectsList.length;
   const ongoingCount = projectsList.filter((p) => !isProjectClosed(p)).length;

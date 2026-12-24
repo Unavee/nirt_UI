@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { apiFetch } from "@/lib/api";
 import { 
   Headset, Plus, Search, Filter, AlertTriangle, 
   CheckCircle2, Clock, Wrench, ShieldAlert, Zap, 
@@ -29,6 +30,37 @@ export default function ServiceComplaintsPage() {
   // Modals state
   const [isNewTicketOpen, setIsNewTicketOpen] = useState(false);
   const [selectedTicketForLifecycle, setSelectedTicketForLifecycle] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/tickets")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.tickets?.length) return;
+        const mapped = data.tickets.map((t) => ({
+          id: t.ticket_code,
+          projectId: t.project_id || "NIRT-SERVICE",
+          customerName: "Registered Customer",
+          branch: "Salem (HQ)",
+          category: "service",
+          title: t.issue_title,
+          priority: t.priority || "Medium",
+          stage: t.status || "complaint",
+          assignedTechnician: t.assigned_to || "Unassigned",
+          resolutionSummary: t.resolution_notes || "",
+          createdDate: new Date(t.created_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+          fromBackend: true
+        }));
+        setTickets((prev) => {
+          const existing = new Set(prev.map((x) => x.id));
+          return [...mapped.filter((x) => !existing.has(x.id)), ...prev];
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Assignment check helper
   const isTicketAssigned = (t) => t.assignedTechnician && t.assignedTechnician !== "Unassigned" && t.stage !== "complaint";
@@ -79,12 +111,35 @@ export default function ServiceComplaintsPage() {
     });
 
   const handleAddNewTicket = (newTkt) => {
-    setTickets([newTkt, ...tickets]);
+    setTickets((prev) => [{ ...newTkt, fromBackend: true }, ...prev]);
+    apiFetch("/api/tickets", {
+      method: "POST",
+      body: JSON.stringify({
+        ticket_code: newTkt.id,
+        issue_title: newTkt.title,
+        priority: newTkt.priority,
+        status: newTkt.stage || "complaint",
+        assigned_to: newTkt.assignedTechnician || "Unassigned",
+        resolution_notes: newTkt.description || ""
+      })
+    }).catch(() => {});
   };
 
   const handleUpdateTicket = (updatedTkt) => {
-    setTickets(tickets.map(t => t.id === updatedTkt.id ? updatedTkt : t));
+    setTickets((prev) => prev.map((t) => (t.id === updatedTkt.id ? updatedTkt : t)));
     setSelectedTicketForLifecycle(updatedTkt);
+    if (updatedTkt.fromBackend) {
+      apiFetch(`/api/tickets/${encodeURIComponent(updatedTkt.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          issue_title: updatedTkt.title,
+          priority: updatedTkt.priority,
+          status: updatedTkt.stage,
+          assigned_to: updatedTkt.assignedTechnician || "Unassigned",
+          resolution_notes: updatedTkt.resolutionSummary || ""
+        })
+      }).catch(() => {});
+    }
   };
 
   const categoryShortLabels = {

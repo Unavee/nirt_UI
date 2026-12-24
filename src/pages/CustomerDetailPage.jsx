@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MOCK_PROJECTS } from "@/data/mockProjects";
+import { apiFetch } from "@/lib/api";
 import { 
   Search, Phone, MessageSquare, ExternalLink, Filter, Building2, Clock, CheckCircle2, AlertCircle, XCircle 
 } from "lucide-react";
@@ -72,16 +73,35 @@ const ALL_CUSTOMERS = [
 ];
 
 export default function CustomerBasicDataTable() {
+  const [customers, setCustomers] = useState(ALL_CUSTOMERS);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [locationFilter, setLocationFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/customers")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.customers?.length) return;
+        setCustomers((prev) => {
+          const existing = new Set(prev.map((x) => x.id));
+          const fresh = data.customers.filter((x) => !existing.has(x.id));
+          return [...fresh, ...prev];
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const availableLocations = Array.from(
-    new Set(ALL_CUSTOMERS.map((p) => p.district).filter(Boolean))
+    new Set(customers.map((p) => p.district).filter(Boolean))
   );
 
-  const filteredCustomers = ALL_CUSTOMERS.filter((c) => {
+  const filteredCustomers = customers.filter((c) => {
     const matchesSearch =
       (c.customerName || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       (c.customerCode || "").toLowerCase().includes(searchTerm.toLowerCase()) ||

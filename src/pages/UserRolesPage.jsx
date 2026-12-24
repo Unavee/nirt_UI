@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, Fragment } from "react";
 import { Link } from "react-router-dom";
 import { useRole } from "@/context/RoleContext";
+import { apiFetch } from "@/lib/api";
 import { 
   RBAC_MODULE_GROUPS, 
   RBAC_MODULES, 
@@ -107,6 +108,40 @@ export default function UserRoleManagementPage() {
       setSelectedRoleId(activeRbacRoleId);
     }
   }, [activeRbacRoleId]);
+
+  // Load persisted staff directory from backend API
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/staff")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.staff?.length) return;
+        const mapped = data.staff.map((s) => ({
+          id: s.employee_code || s.id,
+          name: s.full_name,
+          email: s.email,
+          phone: s.phone || "—",
+          roleId: s.role_id,
+          roleTitle: s.role_id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+          department: s.branch || "Salem (HQ)",
+          branch: s.branch || "Salem (HQ)",
+          employmentStatus: s.employment_status || "ACTIVE",
+          is_active: Boolean(s.is_active),
+          status: s.is_active ? "Active" : s.employment_status || "RELIEVED",
+          lastLogin: "Synced from DB",
+          sessionStatus: s.is_active ? "online" : "offline",
+          fromBackend: true
+        }));
+        setUsersList((prev) => {
+          const existing = new Set(prev.map((u) => u.email.toLowerCase()));
+          return [...mapped.filter((u) => !existing.has(u.email.toLowerCase())), ...prev];
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const showNotification = (msg) => {
     setStatusNotice(msg);
@@ -669,6 +704,20 @@ export default function UserRoleManagementPage() {
           : u
       )
     );
+
+    if (editingUser.fromBackend) {
+      apiFetch(`/api/staff/${encodeURIComponent(editingUser.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          full_name: editingUser.name,
+          phone: editingUser.phone,
+          branch: editingUser.branch,
+          employment_status: editingUser.employmentStatus,
+          is_active: isActive,
+          reason: editingUser.relievingNotes || "Staff profile updated"
+        })
+      }).catch(() => {});
+    }
 
     // Immutable Audit Trail Logging
     if (typeof addAuditEntry === "function") {

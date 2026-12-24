@@ -8,10 +8,44 @@ import {
 } from "lucide-react";
 import { MASTER_AUDIT_LOGS } from "@/data/auditTrailData";
 import { useRole } from "@/context/RoleContext";
+import { apiFetch } from "@/lib/api";
 import Portal from "@/components/Portal";
 
 export default function AuditTrailPage() {
   const { auditLogs } = useRole();
+  const [backendLogs, setBackendLogs] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/audit?limit=100")
+      .then((resp) => (resp.ok ? resp.json() : null))
+      .then((data) => {
+        if (!active || !data?.logs?.length) return;
+        const mapped = data.logs.map((row) => {
+          const dt = new Date(row.created_at);
+          return {
+            id: row.id,
+            projectId: row.entity_id,
+            leadId: String(row.entity_id || "").startsWith("LEAD-") ? row.entity_id : null,
+            entityType: row.entity_type === "lead" ? "Lead" : row.entity_type === "auth" ? "Security" : row.entity_type === "approval" ? "Approval" : "Project",
+            entityName: row.action,
+            staffName: row.actor || "SYSTEM",
+            role: "Authenticated User",
+            step: row.action,
+            field: row.action,
+            timestamp: `${dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}, ${dt.toLocaleTimeString("en-IN")}`,
+            oldValue: row.old_value ? JSON.stringify(row.old_value) : "-",
+            newValue: row.new_value ? JSON.stringify(row.new_value) : "-",
+            reason: row.new_value?.reason || row.new_value?.remarks || "Recorded via backend API"
+          };
+        });
+        setBackendLogs(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEntity, setSelectedEntity] = useState("all");
   const [selectedStaff, setSelectedStaff] = useState("all");
@@ -61,7 +95,7 @@ export default function AuditTrailPage() {
     return null;
   };
 
-  const liveLogs = auditLogs.map((entry, index) => {
+  const liveLogs = [...backendLogs, ...auditLogs].map((entry, index) => {
     const [datePart, timePart] = String(entry.timestamp || "").split(",");
     const date = datePart?.trim() || "-";
     const time = timePart?.trim() || "-";
